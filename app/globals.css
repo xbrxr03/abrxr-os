@@ -96,88 +96,46 @@
   --funnel-s4: #0b8a52;
   --funnel-s5: #c04a8a;
   --funnel-s6: #b5651d;
-  /* kg tool nodes follow the theme's brain-2 (mono overrides to red). */
   --kg-tool: var(--brain-2);
 }
 
-/* Midnight — the neural view's deep navy promoted to a full skin: signal
-   blue accent, cool surfaces, status colors stay semantic. */
-:root[data-theme='midnight'] {
+/* Hermes — warm gold on near-black. Signal yellow accent (#FFCC00) on a dark
+   violet-black canvas. The signature theme for the Hermes Agent identity. */
+:root[data-theme='hermes'] {
   color-scheme: dark;
-  --bg: #070d1f;
-  --bg-2: #091126;
-  --surface: #0c142e;
-  --surface-2: #111a3a;
-  --surface-3: #172246;
-  --border: #1a2547;
-  --border-strong: #283765;
-  --text: #e8ecf9;
-  --text-2: #93a3cf;
-  --text-3: #5b6d9e;
-  --accent: #5ec9f8;
-  --accent-2: #48b4e6;
-  --accent-ink: #041019;
-  --accent-soft: rgba(94, 201, 248, 0.09);
-  --accent-line: rgba(94, 201, 248, 0.28);
-  --ok: #4ade96;
-  --warn: #fbbf24;
-  --err: #f87171;
-  --glow: 0 0 24px rgba(94, 201, 248, 0.16);
-  --grid: rgba(232, 236, 249, 0.02);
-  --brain-1: #8b7cff;
-  --brain-2: #5ec9f8;
-  --brain-3: #4ade96;
-  --funnel-hot: #5ec9f8;
-  --funnel-warm: #3f7fd9;
-  --funnel-cold: #2e527e;
-  --funnel-s0: #5ec9f8;
-  --funnel-s1: #8b7cff;
-  --funnel-s2: #e3d872;
-  --funnel-s3: #2dd4bf;
-  --funnel-s4: #4ade96;
-  --funnel-s5: #f096c8;
-  --funnel-s6: #f0a05a;
-  /* kg tool nodes follow the theme's brain-2 (mono overrides to red). */
-  --kg-tool: var(--brain-2);
-}
-
-/* Ember — coal dark with the vault's reddish orange carrying the identity. */
-:root[data-theme='ember'] {
-  color-scheme: dark;
-  --bg: #0c0806;
-  --bg-2: #100a08;
-  --surface: #140d0a;
-  --surface-2: #1a120d;
-  --surface-3: #221711;
-  --border: #241812;
-  --border-strong: #38251b;
-  --text: #f2e9e2;
-  --text-2: #b39a8c;
-  --text-3: #755f52;
-  --accent: #e35c35;
-  --accent-2: #c94e2c;
-  --accent-ink: #180a05;
-  --accent-soft: rgba(227, 92, 53, 0.1);
-  --accent-line: rgba(227, 92, 53, 0.3);
+  --bg: #08080c;
+  --bg-2: #0c0c12;
+  --surface: #12101a;
+  --surface-2: #18162a;
+  --surface-3: #1e1c32;
+  --border: #242028;
+  --border-strong: #38324a;
+  --text: #e8e0d8;
+  --text-2: #9a8e82;
+  --text-3: #5c554e;
+  --accent: #FFCC00;
+  --accent-2: #e6b800;
+  --accent-ink: #08080c;
+  --accent-soft: rgba(255, 204, 0, 0.08);
+  --accent-line: rgba(255, 204, 0, 0.25);
   --ok: #4ade96;
   --warn: #fbbf24;
   --err: #ff6259;
-  --glow: 0 0 24px rgba(227, 92, 53, 0.2);
-  --grid: rgba(242, 233, 226, 0.02);
-  --brain-1: #e35c35;
-  --brain-2: #f0a05a;
-  --brain-3: #d98d62;
-  --funnel-hot: #e35c35;
-  --funnel-warm: #b25538;
-  --funnel-cold: #6e4636;
-  --funnel-s0: #e35c35;
+  --glow: 0 0 24px rgba(255, 204, 0, 0.15);
+  --grid: rgba(232, 224, 216, 0.02);
+  --brain-1: #FFCC00;
+  --brain-2: #e8a020;
+  --brain-3: #c87830;
+  --funnel-hot: #FFCC00;
+  --funnel-warm: #c94e2c;
+  --funnel-cold: #5c554e;
+  --funnel-s0: #FFCC00;
   --funnel-s1: #f0a05a;
   --funnel-s2: #e3d872;
   --funnel-s3: #2dd4bf;
   --funnel-s4: #4ade96;
   --funnel-s5: #f096c8;
-  --funnel-s6: #b5651d;
-  /* kg tool nodes follow the theme's brain-2 (mono overrides to red). */
+  --funnel-s6: #c94e2c;
   --kg-tool: var(--brain-2);
 }
 
@@ -228,15 +186,15 @@
   --funnel-s4: var(--ok);
   --funnel-s5: #575757;
   --funnel-s6: #474747;
-  /* Alex's call (2026-07-10): tools burn red on the monolith radial. */
+  /* Abrar's call (2026-07-10): tools burn red on the monolith radial. */
   --kg-tool: #ff2d3f;
 }
 
-/* Daylight — a calm, comfortable light skin (not the stark Monolith): white
+/* Day — a calm, comfortable light skin (not the stark Monolith): white
    cards lifted off a soft grey canvas, a legible grey text hierarchy, gentle
    grey rules, and real color allowed back into the viz so charts and status
    read clearly on white. */
-:root[data-theme='mono-light'] {
+:root[data-theme='day'] {
   color-scheme: light;
   --bg: #f5f6f8; /* soft cool-grey canvas — no white glare */
   --bg-2: #eef0f3;
@@ -286,11 +244,8 @@
 :root[data-theme='light'] {
   --hairline: #e4dbc9;
 }
-:root[data-theme='midnight'] {
-  --hairline: #131c3a;
-}
-:root[data-theme='ember'] {
-  --hairline: #1d130e;
+:root[data-theme='hermes'] {
+  --hairline: #1a162a;
 }
 
 body {

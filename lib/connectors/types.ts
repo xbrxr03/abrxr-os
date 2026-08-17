@@ -1,19 +1,19 @@
-export type ConnectorState = 'connected' | 'not_configured' | 'error';
+export type ConnectorState = 'connected' | 'error' | 'available' | 'not_configured';
 
 export type ConnectorKind =
+  | 'brain'
+  | 'orchestration'
+  | 'social'
+  | 'local'
   | 'email'
   | 'calendar'
   | 'slack'
   | 'payments'
   | 'notion'
-  | 'brain'
-  | 'social'
   | 'crm'
   | 'ads'
   | 'creative'
-  | 'knowledge'
-  | 'local'
-  | 'orchestration';
+  | 'knowledge';
 
 export type ConnectorStatus = {
   id: string;

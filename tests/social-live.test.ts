@@ -6,10 +6,10 @@ let db: FounderDb;
 afterEach(() => db?.close());
 
 const LIVE = {
-  instagram: { handle: '@founderos.ai', followers: 41200 },
-  tiktok: { handle: '@founderos.ai', followers: 8600 },
-  youtube: { handle: '@founderosai', followers: 920 },
-  facebook: { handle: 'Alex Rivera', followers: 42 }, // untracked -> skipped
+  instagram: { handle: '@abrxr.ai', followers: 41200 },
+  tiktok: { handle: '@abrxr.ai', followers: 8600 },
+  youtube: { handle: '@abrxrai', followers: 920 },
+  facebook: { handle: 'Abrar Rivera', followers: 42 }, // untracked -> skipped
 };
 
 describe('syncFromZernioLive', () => {

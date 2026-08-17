@@ -1,6 +1,6 @@
-# FOUNDER OS
+# @abrxr OS
 
-Personal OS / AI agent command center. Live web recreation of the FounderOS
+Personal OS / AI agent command center. Live web recreation of the @abrxrOS
 "Conducting AI" board. Runs on port **4100** (command-center owns 4000).
 
 ## Commands
@@ -9,14 +9,14 @@ Personal OS / AI agent command center. Live web recreation of the FounderOS
 npm run dev        # dev server → http://localhost:4100
 npm test           # vitest suite (must stay green)
 npm run typecheck  # tsc --noEmit
-npm run seed       # re-seed data/founder-os.db (idempotent)
+npm run seed       # re-seed data/abrxr-os.db (idempotent)
 npm run build && npm start
 ```
 
 ## Stack
 
 Next.js 14 App Router (server components) + TypeScript + Tailwind +
-better-sqlite3 (`data/founder-os.db`, WAL, auto-seeded on first touch) +
+better-sqlite3 (`data/abrxr-os.db`, WAL, auto-seeded on first touch) +
 Zod + Vitest.
 
 ## Architecture: larp-first, real-ready
@@ -46,7 +46,7 @@ back to local brain-store grep when the database is unreachable. Default
 
 ## Real connectors & agents (v2)
 
-Alex's directive: real integrations, not larp. Strict black & white theme
+Abrar's directive: real integrations, not larp. Strict black & white theme
 (UI polish deferred — he'll design it himself once everything is wired).
 
 - `lib/connectors/` — 12 connector groups, all returning honest
@@ -58,7 +58,7 @@ Alex's directive: real integrations, not larp. Strict black & white theme
   `wispr.ts` (local flow.sqlite readonly — LIVE), `obsidian.ts` (vault fs;
   needs macOS Documents permission), `local-stack.ts` (local service ports
   + tmux + brew binaries).
-- `lib/creds.ts` — credential resolution: process.env first, then Alex's
+- `lib/creds.ts` — credential resolution: process.env first, then Abrar's
   canonical files at runtime. NEVER copy secret values into this repo.
 - `lib/agents/runtime.ts` + `real.ts` — agent registry; every seeded agent row
   maps 1:1 to a `RuntimeAgent` with a real `run()` (enforced by seed tests).
@@ -78,7 +78,7 @@ do not restructure) · `/brain` G-Brain knowledge core (signature `BrainViz`
 rings + live `gbrain ›` query card + doctor warnings, with the original
 capture / life-map / pipeline / graph / query-path sections kept underneath) ·
 `/roadmap` phases + quarters · `/analytics` real connector numbers ·
-`/funnel` living client-journey flow (Vantage + Launchpad Cohort: stage
+`/funnel` living client-journey flow (@abrxr + Launchpad Cohort: stage
 columns left→right, one node per client, 4–5 touch markers per path; seeded
 dummy, real-ready for Trakyo organic + Meta Ads MCP paid attribution) ·
 `/reference` reference model · `/integrations` live connections board. Chrome:
@@ -90,7 +90,7 @@ provider status.
 ## Conventions
 
 - TDD: failing test first, then implementation. Tests live in `tests/`,
-  one file per module; use `FOUNDER_OS_DB=:memory:` pattern (see `tests/db.test.ts`).
+  one file per module; use `ABRXR_OS_DB=:memory:` pattern (see `tests/db.test.ts`).
 - Zod-validate anything that crosses the DB or API boundary.
 - THEME: **Monolith Signal (`mono`) is the default** (2026-07-12,
   `DEFAULT_THEME` in `lib/theme.ts`; bare `:root` in `app/globals.css` carries
@@ -114,7 +114,7 @@ provider status.
   status only (`ok #2fd36f`/`warn #ffb000`/`err #ff2d3f`). Shared primitives in `components/terminal.tsx`
   (`Dot`, `Badge`, `Label`, `SectionHead`, `Kbd`, `Spark`). `/org` keeps its
   existing markup — it inherits the tokens through Tailwind classes only.
-- Env vars: `FOUNDER_OS_DB`, `BRAIN_PROVIDER`, `GBRAIN_BIN`, `GBRAIN_STORE`,
+- Env vars: `ABRXR_OS_DB`, `BRAIN_PROVIDER`, `GBRAIN_BIN`, `GBRAIN_STORE`,
   plus connector creds in `.env.local`.
 - Heavy interaction-driven visualizations load via `next/dynamic`
   (`ssr: false`) behind dimension-matched skeletons (see

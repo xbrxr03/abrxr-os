@@ -18,7 +18,7 @@ describe('bank store', () => {
   it('stores summaries and returns them ordered by month', () => {
     store = openBankStore(':memory:');
     store.upsert(s('7001', 'General Operations', '2026-04', 2130040, 1785015));
-    store.upsert(s('7002', 'Vantage', '2026-04', 4000000, 1200000));
+    store.upsert(s('7002', '@abrxr', '2026-04', 4000000, 1200000));
     store.upsert(s('7001', 'General Operations', '2026-03', 1800000, 1500000));
     expect(store.all()).toHaveLength(3);
     expect(store.all().map((x) => x.month)[0]).toBe('2026-03');

@@ -29,7 +29,7 @@ export function ConductorEmblem({
 }: {
   /** Full footprint of the core + ring, in px. */
   size?: number;
-  /** Tint of the Vantage silhouette. */
+  /** Tint of the @abrxr silhouette. */
   shade?: string;
   /** True while an agent is being chatted with — turns the motion on. */
   thinking?: boolean;

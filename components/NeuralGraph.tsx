@@ -77,10 +77,7 @@ export function NeuralGraph({
     () => graphDirectory(agents, departments, people, tasks, graph),
     [agents, departments, people, tasks, graph],
   );
-  const nodeIdForRow = (kind: DirectoryGroup['kind'], id: string) =>
-    kind === 'tool'
-      ? graph.nodes.find((n) => n.kind === 'tool' && toolSlugOf(n.id) === id)?.id ?? null
-      : id;
+  const nodeIdForRow = (_kind: DirectoryGroup['kind'], id: string) => id;
   const hoverFromDirectory = (kind: DirectoryGroup['kind'], id: string | null) =>
     setHoverId(id ? nodeIdForRow(kind, id) : null);
   const pickFromDirectory = (kind: DirectoryGroup['kind'], id: string) =>
@@ -212,9 +209,9 @@ export function NeuralGraph({
           {layers.map((layer, li) =>
             layer.nodeIds.map((id) => {
               const p = pos.get(id)!;
-              const isSelf = layer.kind === 'self';
+              const isVault = layer.kind === 'vault';
               const dimmed = incident ? !incident.has(id) : false;
-              const r = isSelf ? 10 : layer.kind === 'team' ? 5 : 2.6;
+              const r = isVault ? 10 : layer.kind === 'team' ? 5 : 2.6;
               return (
                 <g
                   key={id}
@@ -226,8 +223,8 @@ export function NeuralGraph({
                 >
                   <title>{labelById.get(id) ?? id}</title>
                   <circle r={Math.max(8, r + 5)} fill="transparent" />
-                  <circle r={r} fill={isSelf ? '#e35c35' : DOT_COLOR} fillOpacity={isSelf ? 1 : 0.92} />
-                  {isSelf && <circle r={r + 5} fill="none" stroke="#e35c35" strokeWidth={0.8} opacity={0.5} />}
+                  <circle r={r} fill={isVault ? '#e35c35' : DOT_COLOR} fillOpacity={isVault ? 1 : 0.92} />
+                  {isVault && <circle r={r + 5} fill="none" stroke="#e35c35" strokeWidth={0.8} opacity={0.5} />}
                   {/* input layer: monospace label + tiny sparkline */}
                   {layer.kind === 'tool' && (
                     <>
@@ -249,7 +246,7 @@ export function NeuralGraph({
                       {labelById.get(id)}
                     </text>
                   )}
-                  {isSelf && (
+                  {isVault && (
                     <text y={24} textAnchor="middle" fontFamily="var(--font-mono)" fontSize={9.5} fontWeight={600} fill="#e35c35">
                       Notes
                     </text>

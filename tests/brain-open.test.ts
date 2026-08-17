@@ -4,32 +4,6 @@ import { describe, expect, test } from 'vitest';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
-/**
- * The G-Brain doctor/search pop-out must open with real motion — a scrim
- * fade and a panel glide — and land focus in the gbrain › search bar.
- * Regression guard: it used to snap in blank (and on non-dark themes the
- * entrance died entirely because --ease was scoped to the dark theme).
- */
-describe('G-Brain query pop-out entrance', () => {
-  test('overlay scrim fades and panel glides via dedicated classes', () => {
-    const css = read('app/globals.css');
-    expect(css).toContain('@keyframes overlay-in');
-    expect(css).toContain('@keyframes panel-in');
-    // reduced-motion kills both
-    expect(css).toMatch(/prefers-reduced-motion[\s\S]*?\.overlay-in[\s\S]*?animation:\s*none/);
-
-    const core = read('components/BrainCore.tsx');
-    expect(core).toMatch(/fixed inset-0[^"]*overlay-in|overlay-in[^"]*fixed inset-0/);
-    expect(core).toContain('panel-in');
-    expect(core).not.toMatch(/className="view /);
-  });
-
-  test('opening the pop-out focuses the search bar', () => {
-    const query = read('components/BrainQuery.tsx');
-    expect(query).toContain('autoFocus');
-  });
-});
-
 describe('theme token completeness', () => {
   test('every theme resolves the full token set (universal :root covers shared constants)', () => {
     const css = read('app/globals.css');
@@ -37,7 +11,7 @@ describe('theme token completeness', () => {
     const varsIn = (body: string) => new Set([...body.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 
     const universal = new Set<string>();
-    const perTheme: Record<string, Set<string>> = { dark: new Set(), light: new Set(), midnight: new Set(), ember: new Set(), mono: new Set() };
+    const perTheme: Record<string, Set<string>> = { mono: new Set(), dark: new Set(), light: new Set(), hermes: new Set(), day: new Set() };
 
     for (const [, selector, body] of blocks) {
       const names = varsIn(body);

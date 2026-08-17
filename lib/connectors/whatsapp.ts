@@ -6,7 +6,7 @@ import type { ConnectorStatus } from '@/lib/connectors/types';
 import type { CommsItem } from '@/lib/comms';
 
 // WhatsApp ships two separate macOS apps, each with its own group container:
-// the consumer app and WhatsApp Business (SMB). Alex switched to Business,
+// the consumer app and WhatsApp Business (SMB). Abrar switched to Business,
 // so we look in both and read whichever database is actually live.
 const WHATSAPP_CONTAINERS = [
   'group.net.whatsapp.WhatsApp.shared', // consumer
@@ -120,7 +120,7 @@ function boundedRead(
 }
 
 const FDA_HINT =
-  'grant Full Disk Access to the app running Founder OS in System Settings > Privacy & Security > Full Disk Access, then restart the dev server';
+  'grant Full Disk Access to the app running @abrxr OS in System Settings > Privacy & Security > Full Disk Access, then restart the dev server';
 
 let statusCache: { at: number; status: ConnectorStatus } | null = null;
 const STATUS_TTL_MS = 60_000;

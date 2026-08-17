@@ -276,7 +276,7 @@ export const SocialAccountSchema = z.object({
 });
 
 // One row per platform per day. History accrues from the Zernio config on
-// every dashboard read; Alex's own scrapes can insert richer rows later.
+// every dashboard read; Abrar's own scrapes can insert richer rows later.
 export const SocialSnapshotSchema = z.object({
   platform: SocialPlatformSchema,
   capturedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'capturedAt must look like 2026-06-13'),
@@ -410,7 +410,7 @@ export const WorkflowStepSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   ownerKind: WorkflowOwnerKindSchema,
-  owner: z.string().min(1), // "Alex · Founder" / "SDR Agent"
+  owner: z.string().min(1), // "Abrar · Founder" / "SDR Agent"
   hoursPerWeek: z.number().nonnegative(),
   tools: z.array(z.string()), // tool slugs (same namespace as agents)
   edgeLabel: z.string().nullable(), // label on the edge INTO the next step
@@ -426,7 +426,7 @@ export const WorkflowStepSchema = z.object({
 
 export const WorkflowSchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(1), // "Vantage sales machine"
+  name: z.string().min(1), // "@abrxr sales machine"
   subtitle: z.string(),
   revenueUsd: z.number().nonnegative(), // $/mo this machine drives (context for leaks)
   order: z.number().int(),
@@ -469,7 +469,7 @@ export const FunnelChannelSchema = z.enum(['organic', 'ads', 'dm', 'email', 'web
 // intended source so the live swap is a repo-level change.
 export const FunnelSourceSchema = z.enum(['trakyo', 'meta-ads', 'attio', 'ghl', 'manual']);
 
-// Relationship temperature with Alex — with likelihood-to-buy (0–100) it
+// Relationship temperature with Abrar — with likelihood-to-buy (0–100) it
 // drives how a client node renders in the funnel space. Seeded dummy; later
 // computed from CRM (Attio) + Trakyo engagement.
 export const FunnelRelationshipSchema = z.enum(['cold', 'warm', 'hot']);

@@ -82,7 +82,7 @@ export default async function FinancesPage() {
     ledgerSpend = [];
   }
   const expensesLive = ledgerSpend.length > 0;
-  // Per-business income from uploaded bank statements (Vantage, General Ops…).
+  // Per-business income from uploaded bank statements (@abrxr, General Ops…).
   let bankSeries: ReturnType<typeof businessSeries> = [];
   try {
     const bank = openBankStore();

@@ -110,7 +110,7 @@ describe('classifyVenture', () => {
     expect(classifyVenture('CASEY EXAMPLE')).toBe('launchpad-cohort');
   });
 
-  test('company-flavored deals read as Vantage client builds', () => {
+  test('company-flavored deals read as @abrxr client builds', () => {
     expect(classifyVenture('Orbit Labs')).toBe('vantage');
     expect(classifyVenture('Harbor Dental')).toBe('vantage');
     expect(classifyVenture('Lin & Co Accounting')).toBe('vantage');

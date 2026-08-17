@@ -4,10 +4,10 @@ import { describe, expect, test } from 'vitest';
 import { DEFAULT_THEME, THEMES, THEME_META, THEME_STORAGE_KEY, THEME_INIT_SCRIPT, isTheme, nextTheme, resolveInitialTheme } from '@/lib/theme';
 
 describe('theme registry', () => {
-  test('six pickable themes, mono (Monolith) first as the default identity', () => {
+  test('five pickable themes, mono (Monolith) first as the default identity', () => {
     expect(DEFAULT_THEME).toBe('mono');
     expect(THEMES[0]).toBe(DEFAULT_THEME);
-    expect(THEMES).toEqual(['mono', 'mono-light', 'dark', 'light', 'midnight', 'ember']);
+    expect(THEMES).toEqual(['mono', 'dark', 'light', 'hermes', 'day']);
     expect(new Set(THEMES).size).toBe(THEMES.length);
     expect(THEME_STORAGE_KEY).toBe('alex-theme');
   });
@@ -24,13 +24,13 @@ describe('theme registry', () => {
 
   test('isTheme guards arbitrary strings', () => {
     expect(isTheme('dark')).toBe(true);
-    expect(isTheme('midnight')).toBe(true);
+    expect(isTheme('hermes')).toBe(true);
     expect(isTheme('sepia')).toBe(false);
     expect(isTheme(null)).toBe(false);
   });
 
   test('resolveInitialTheme honors any valid stored value, else falls back to mono', () => {
-    expect(resolveInitialTheme('ember')).toBe('ember');
+    expect(resolveInitialTheme('hermes')).toBe('hermes');
     expect(resolveInitialTheme('dark')).toBe('dark');
     expect(resolveInitialTheme(null)).toBe('mono');
     expect(resolveInitialTheme('garbage')).toBe('mono');
@@ -50,8 +50,8 @@ describe('theme registry', () => {
   test('the pre-paint init script accepts every registered theme id and falls back to mono', () => {
     for (const t of THEMES) expect(THEME_INIT_SCRIPT).toContain(t);
     expect(THEME_INIT_SCRIPT).toContain(THEME_STORAGE_KEY);
-    expect(THEME_INIT_SCRIPT).toContain(`t="mono"`);
-    expect(THEME_INIT_SCRIPT).not.toContain(`t="dark"`);
+    expect(THEME_INIT_SCRIPT).toContain(`t=\"mono\"`);
+    expect(THEME_INIT_SCRIPT).not.toContain(`t=\"dark\"`);
   });
 
   test('globals.css groups the bare :root with mono, so no-JS loads default to Monolith', () => {

@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { parseManyChatWebhook } from '@/lib/connectors/manychat-webhook';
 
-// The body Alex configures in ManyChat's External Request action. The parser
+// The body Abrar configures in ManyChat's External Request action. The parser
 // is tolerant of ManyChat's field-name variants ({{contact.id}} etc.).
 describe('parseManyChatWebhook', () => {
   it('maps a canonical payload to an inbound Instagram DM message', () => {
     const m = parseManyChatWebhook({
       subscriber_id: '123',
-      name: 'Alex Rivera',
+      name: 'Abrar Rivera',
       handle: 'alex.rivera',
       text: 'do you work with agencies?',
       direction: 'in',
@@ -16,7 +16,7 @@ describe('parseManyChatWebhook', () => {
     expect(m).toMatchObject({
       platform: 'instagram',
       subscriberId: '123',
-      name: 'Alex Rivera',
+      name: 'Abrar Rivera',
       handle: 'alex.rivera',
       text: 'do you work with agencies?',
       direction: 'in',

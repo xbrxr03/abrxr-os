@@ -6,7 +6,7 @@
  * whole UI with no per-component work — each theme is a token block in
  * app/globals.css.
  */
-export const THEMES = ['mono', 'mono-light', 'dark', 'light', 'midnight', 'ember'] as const;
+export const THEMES = ['mono', 'dark', 'light', 'hermes', 'day'] as const;
 export type Theme = (typeof THEMES)[number];
 
 /** What every fresh load gets until the user picks something else. */
@@ -14,12 +14,11 @@ export const DEFAULT_THEME: Theme = 'mono';
 
 /** Picker metadata: display name, one-line feel, [bg, accent, text] swatch. */
 export const THEME_META: Record<Theme, { name: string; blurb: string; swatch: [string, string, string] }> = {
+  mono: { name: 'Monolith', blurb: 'white on black, color = status only', swatch: ['#0a0a0a', '#f2f2f2', '#2fd36f'] },
   dark: { name: 'Terminal', blurb: 'phosphor green on near-black', swatch: ['#050807', '#3df08c', '#e4efe6'] },
   light: { name: 'Clay', blurb: 'warm paper with clay orange', swatch: ['#ece3d2', '#c96442', '#2b2722'] },
-  midnight: { name: 'Midnight', blurb: 'deep navy, signal blue', swatch: ['#070d1f', '#5ec9f8', '#e8ecf9'] },
-  ember: { name: 'Ember', blurb: 'coal dark, vault orange', swatch: ['#0c0806', '#e35c35', '#f2e9e2'] },
-  mono: { name: 'Monolith', blurb: 'white on black, color = status only', swatch: ['#0a0a0a', '#f2f2f2', '#2fd36f'] },
-  'mono-light': { name: 'Daylight', blurb: 'soft grey on white, easy on the eyes', swatch: ['#f5f6f8', '#1b1e23', '#2b8fd8'] },
+  hermes: { name: 'Hermes', blurb: 'gold signal on violet-black', swatch: ['#08080c', '#FFCC00', '#e8e0d8'] },
+  day: { name: 'Daylight', blurb: 'soft grey on white, easy on the eyes', swatch: ['#f5f6f8', '#1b1e23', '#2b8fd8'] },
 };
 
 export const THEME_STORAGE_KEY = 'alex-theme';

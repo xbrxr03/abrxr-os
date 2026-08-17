@@ -36,11 +36,11 @@ describe('parseBankStatementSummary', () => {
     });
   });
 
-  it('handles the Vantage (7002) account', () => {
-    const s = SAMPLE.replace('*7001 Account Name: General Operations', '*7002 Account Name: Vantage');
+  it('handles the @abrxr (7002) account', () => {
+    const s = SAMPLE.replace('*7001 Account Name: General Operations', '*7002 Account Name: @abrxr');
     const out = parseBankStatementSummary(s)!;
     expect(out.account).toBe('7002');
-    expect(out.business).toBe('Vantage');
+    expect(out.business).toBe('@abrxr');
   });
 
   it('returns null when it is not a parseable statement summary', () => {
@@ -62,11 +62,11 @@ describe('businessSeries', () => {
   it('groups by business, sorts months ascending, dedupes by month', () => {
     const series = businessSeries([
       sum('7001', 'General Operations', '2026-04', 21300_40, 17850_15),
-      sum('7002', 'Vantage', '2026-04', 40000_00, 12000_00),
+      sum('7002', '@abrxr', '2026-04', 40000_00, 12000_00),
       sum('7001', 'General Operations', '2026-03', 18000_00, 15000_00),
       sum('7001', 'General Operations', '2026-04', 21300_40, 17850_15), // dup month → one
     ]);
-    expect(series.map((s) => s.business)).toEqual(['General Operations', 'Vantage']);
+    expect(series.map((s) => s.business)).toEqual(['General Operations', '@abrxr']);
     const genops = series.find((s) => s.business === 'General Operations')!;
     expect(genops.months.map((m) => m.month)).toEqual(['2026-03', '2026-04']);
   });

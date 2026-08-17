@@ -5,7 +5,7 @@ import { monthStartUnix, sumChargeIncome, type OutgoingTransfer } from '@/lib/fi
 export type ProcessorInfo = { id: string; name: string; configured: boolean };
 
 /**
- * Payment processor registry — the real set Alex runs money through. Ids
+ * Payment processor registry — the real set Abrar runs money through. Ids
  * match `incomeAccounts` so the finances page can light each card by config.
  * Stripe has a full implementation; the others register here (honest pending)
  * so the connections board shows what is wired vs pending — add a client +
@@ -19,7 +19,7 @@ export function configuredProcessors(env: Record<string, string | undefined>): P
       name: 'PayPal',
       configured: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET),
     },
-    { id: 'fanbasis-vantage', name: 'FanBasis · Vantage', configured: Boolean(env.FANBASIS_VANTAGE_KEY) },
+    { id: 'fanbasis-vantage', name: 'FanBasis · @abrxr', configured: Boolean(env.FANBASIS_VANTAGE_KEY) },
     { id: 'fanbasis-lc', name: 'FanBasis · Launchpad Cohort', configured: Boolean(env.FANBASIS_LC_KEY) },
     { id: 'wise-1', name: 'Wise · Account 1', configured: Boolean(env.WISE_1_TOKEN) },
     { id: 'wise-2', name: 'Wise · Account 2', configured: Boolean(env.WISE_2_TOKEN) },

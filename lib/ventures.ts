@@ -6,9 +6,6 @@
  * life area, the brain tag that marks its pages, and the current executive
  * focus. Switching venture in the hierarchy or life map swaps which crew
  * lights up; the agents themselves keep full visibility of everything.
- *
- * Personal Brand (brand-deals) was retired from this lens — the OS focuses on
- * Vantage (the agency) and Launchpad Cohort (the mentorship).
  */
 import type { LifeArea } from '@/lib/life-map';
 import { LIFE_AREAS } from '@/lib/life-map';
@@ -27,9 +24,6 @@ export type Venture = {
   areaAgents: Record<string, string[]>;
 };
 
-const SHARED_OPS = ['conductor', 'stack-monitor'];
-const SHARED_KNOWLEDGE = ['data-agent', 'markdown-auditor', 'vector-auditor'];
-
 export const VENTURES: Venture[] = [
   {
     id: 'vantage',
@@ -45,12 +39,14 @@ export const VENTURES: Venture[] = [
       'Delivery quality — every handoff documented in G-Brain',
     ],
     areaAgents: {
-      marketing: ['social-agent', 'zernio-publisher', 'remotion-editor', 'higgsfield-creative'],
-      sales: ['vantage-sales', 'vantage-fanbasis', 'sales-agent', 'sales-calls-data'],
-      communication: ['comms-agent', 'gmail-worker', 'slack-worker', 'crm-pulse'],
-      finances: ['payments-pulse', 'stripe-sales', 'processor-confirmation'],
-      knowledge: [...SHARED_KNOWLEDGE, 'notion-sync'],
-      operations: SHARED_OPS,
+      marketing: ['content'],
+      sales: ['scout'],
+      communication: ['ops'],
+      finances: ['chase'],
+      knowledge: ['research'],
+      operations: ['jarvis'],
+      engineering: ['dev'],
+      academic: ['ace'],
     },
   },
   {
@@ -67,12 +63,14 @@ export const VENTURES: Venture[] = [
       'Community pulse on WhatsApp; T1 response times hold',
     ],
     areaAgents: {
-      marketing: ['social-agent', 'arcads-creative', 'zernio-publisher', 'manychat-mcp', 'remotion-editor'],
-      sales: ['launchpad-cohort-sales', 'fanbasis-sales', 'sales-agent', 'sales-calls-data'],
-      communication: ['whatsapp-worker', 'gmail-worker', 'comms-agent', 'crm-pulse'],
-      finances: ['payments-pulse', 'stripe-sales', 'pava-financing', 'processor-confirmation'],
-      knowledge: SHARED_KNOWLEDGE,
-      operations: SHARED_OPS,
+      marketing: ['content'],
+      sales: ['scout'],
+      communication: ['ops'],
+      finances: ['chase'],
+      knowledge: ['research'],
+      operations: ['jarvis'],
+      engineering: ['dev'],
+      academic: ['ace'],
     },
   },
 ];

@@ -27,7 +27,7 @@ function matchAgent(agents: RuntimeAgent[], token: string): RuntimeAgent | undef
 async function pickAgent(routable: RuntimeAgent[], message: string): Promise<string> {
   const roster = routable.map((a) => `- ${a.id}: ${a.name} — ${a.description}`).join('\n');
   const system = [
-    'You are the Conductor, the router for Founder OS operator agents.',
+    'You are JARVIS, the orchestrator for the Hermes agent system.',
     'Pick the single best-fit agent for the user message.',
     'Reply with ONLY that agent id and nothing else. Options:',
     roster,
@@ -44,7 +44,7 @@ export async function routeConductorMessage(
   message: string,
   opts: { screenContext?: string } = {},
 ): Promise<ConductorResult> {
-  const routable = agents.filter((a) => a.id !== 'conductor');
+  const routable = agents.filter((a) => a.id !== 'jarvis');
   let targetId: string | undefined;
   let delivered = message;
 

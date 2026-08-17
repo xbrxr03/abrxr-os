@@ -39,7 +39,7 @@ export const dynamic = 'force-dynamic';
 
 const VENTURE_TABS: { id: FunnelVenture | 'all'; label: string }[] = [
   { id: 'all', label: 'All clients' },
-  { id: 'vantage', label: 'Vantage' },
+  { id: 'vantage', label: '@abrxr' },
   { id: 'launchpad-cohort', label: 'Launchpad Cohort' },
 ];
 

@@ -114,7 +114,7 @@ async function clientRoster(db: ReturnType<typeof getDb>): Promise<RosterClient[
 // The memory constellation distills the whole brain-store (parse + local PCA
 // over the full note set) — too heavy to redo per request on a force-dynamic page, so
 // cache per server process with a short TTL. Never throws: an unreadable
-// store yields undefined and the graph falls back to the plain Alex dot.
+// store yields undefined and the graph falls back to the plain Abrar dot.
 let memoryCache: { at: number; value: MemoryGraph | undefined } | null = null;
 const MEMORY_TTL_MS = 5 * 60_000;
 
@@ -122,7 +122,7 @@ function memoryConstellation(): MemoryGraph | undefined {
   if (memoryCache && Date.now() - memoryCache.at < MEMORY_TTL_MS) return memoryCache.value;
   let value: MemoryGraph | undefined;
   try {
-    // Alex's memory = the brain-store PLUS the Notes vault (the Claude
+    // Abrar's memory = the brain-store PLUS the Notes vault (the Claude
     // Archive is the bulk of it). Store notes win path collisions; each source
     // keeps its own folders so the constellation clusters by real structure.
     const store = readStoreNotes();
@@ -145,7 +145,13 @@ export default async function BrainPage() {
   const overview = await createGBrainProvider().overview();
   const { store, doctor } = overview;
   const db = getDb();
-  const knowledgeGraph = buildKnowledgeGraph(db.agents.all(), db.departments.all(), db.people.all(), db.sopTasks.all());
+
+  // Fetch per-agent runtime services (crons, skills) from Hermes profiles
+  const agentServicesRes = await fetch(new URL('/api/hermes/services', 'http://localhost:4200'));
+  const agentServices: Record<string, { crons: string[]; skills: string[]; connections: string[] }> =
+    agentServicesRes.ok ? await agentServicesRes.json() : {};
+
+  const knowledgeGraph = buildKnowledgeGraph(db.agents.all(), db.departments.all(), db.people.all(), db.sopTasks.all(), agentServices);
   const maxFiles = Math.max(1, ...store.folders.map((f) => f.files));
   const clusters = foldersToClusters(store.folders);
   const storeShort = store.path.replace(process.env.HOME ?? '', '~');
@@ -406,7 +412,7 @@ export default async function BrainPage() {
           <FlowStep
             dashed
             title="Fallback: local grep"
-            detail="If Supabase is paused or unreachable, FOUNDER OS greps the markdown brain-store directly — fewer smarts, zero downtime."
+            detail="If Supabase is paused or unreachable, @abrxr OS greps the markdown brain-store directly — fewer smarts, zero downtime."
           />
         </div>
       </section>

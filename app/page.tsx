@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, Zap } from 'lucide-react';
+import LivePulseRow from '@/components/LivePulseRow';
 import { getDb } from '@/lib/data';
 import { allConnectorStatuses } from '@/lib/connectors';
 import { createGBrainProvider } from '@/lib/connectors/gbrain';
@@ -13,7 +14,8 @@ import { inboundLast24h } from '@/lib/comms';
 import { groupRoadmapByQuarter } from '@/lib/roadmap';
 import { PageHeader } from '@/components/PageHeader';
 import { HomeSocialGraph } from '@/components/HomeSocialGraph';
-import { Badge, Dot, Kbd, Label, SectionHead, Spark } from '@/components/terminal';
+import { Dot, Kbd, Label, SectionHead, Spark } from '@/components/terminal';
+import LiveAgentStatus from '@/components/LiveAgentStatus';
 import { runsPerDay, inboundPerDay, stateOfWorld, type Tone } from '@/lib/pulse-history';
 import type { ConnectorStatus } from '@/lib/connectors/types';
 
@@ -139,8 +141,6 @@ export default async function HomePage() {
   const recentRuns = db.agentRuns.recent(40);
   // Wider pull just for the runs/day sparkline — 40 may not span a week.
   const runsForSpark = db.agentRuns.recent(400);
-  const lastRunByAgent = new Map<string, (typeof recentRuns)[number]>();
-  for (const r of recentRuns) if (!lastRunByAgent.has(r.agentId)) lastRunByAgent.set(r.agentId, r);
 
   const connected = connections.filter((c) => c.state === 'connected').length;
   const activeAgents = agents.filter((a) => a.status === 'active').length;
@@ -192,7 +192,7 @@ export default async function HomePage() {
 
       <PageHeader
         eyebrow="operator console"
-        title={`${greeting()}, Alex`}
+        title={`${greeting()}, Abrar`}
         caret
         right={<Kbd>⌘K</Kbd>}
       />
@@ -207,38 +207,8 @@ export default async function HomePage() {
         ))}
       </div>
 
-      {/* Pulse row */}
-      <section className="mb-[18px] grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2">
-        <StatTile
-          href="/integrations"
-          label="Systems"
-          value={connected}
-          unit={`/ ${connections.length} connected`}
-          foot={<ConnectorBars connections={connections} />}
-        />
-        <StatTile
-          href="/agents"
-          label="Agents live"
-          value={activeAgents}
-          unit={`/ ${agents.length} roster`}
-          foot={<Spark data={agentsSpark} />}
-        />
-        <StatTile
-          href="/comms"
-          label="Communications"
-          value={inbound}
-          unit="inbound · 24h"
-          foot={<Spark data={commsSpark} />}
-        />
-        <StatTile
-          href="/brain"
-          label="G-Brain health"
-          value={health ?? '—'}
-          unit={`/ 100${overview.doctor.connected ? ` · ${overview.doctor.status}` : ' · offline'}`}
-          valueClass="text-os-accent"
-          foot={<HealthMeter value={health ?? null} />}
-        />
-      </section>
+      {/* Pulse row — live data from Hermes gateway */}
+      <LivePulseRow />
 
       {/* Live ticker */}
       <section className="mb-[22px] relative overflow-hidden rounded-md-t border border-os-border bg-os-surface">
@@ -290,40 +260,8 @@ export default async function HomePage() {
       <div className="grid grid-cols-[1.05fr_0.95fr] items-start gap-6 max-[1100px]:grid-cols-1">
         {/* Agents */}
         <section className="min-w-0">
-          <SectionHead label="Agents" count={`${activeAgents} live`} link="Full roster" href="/agents" />
-          <div className="flex flex-col gap-2">
-            {agents.map((a) => {
-              const last = lastRunByAgent.get(a.id);
-              return (
-                <Link
-                  key={a.id}
-                  href="/agents"
-                  className="hoverable flex items-center gap-3 rounded-lg-t border border-os-border bg-os-surface px-3.5 py-[11px]"
-                >
-                  <Dot state={a.status} pulse={a.status === 'active'} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="whitespace-nowrap text-[13.5px] font-semibold">{a.name}</span>
-                      {a.tier === 'lead' && <Badge>lead</Badge>}
-                    </div>
-                    <div className="mt-0.5 truncate font-mono text-[10.5px] text-os-dim">
-                      {departments.get(a.departmentId) ?? '—'} ·{' '}
-                      {last ? `last run ${last.ok ? 'OK' : 'FAILED'} · ${relativeTime(last.finishedAt)} ago` : 'never run'}
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-sm-t border px-2.5 py-[3px] font-mono text-[11px] font-semibold ${
-                      a.status === 'active'
-                        ? 'border-[var(--accent-line)] bg-[var(--accent-soft)] text-os-accent'
-                        : 'border-os-border text-os-dim'
-                    }`}
-                  >
-                    {a.status === 'active' ? 'Run' : 'no creds'}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          <SectionHead label="Agents" count="live" link="Full roster" href="/agents" />
+          <LiveAgentStatus />
         </section>
 
         {/* Activity + focus */}

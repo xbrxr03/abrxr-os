@@ -1,4 +1,4 @@
-import { SELF_ID, type KGNodeKind, type KnowledgeGraph } from '@/lib/knowledge-graph';
+import { VAULT_ID, type KGNodeKind, type KnowledgeGraph } from '@/lib/knowledge-graph';
 
 /**
  * The horizontal "neural network" projection of the SAME knowledge graph the
@@ -20,9 +20,9 @@ const LAYER_X = [110, 380, 640, 890, 1080];
 const PAD_Y = 46;
 // vertical spread per layer: the network reads as a funnel — a tall labeled
 // input column tightening toward the single output neuron
-const LAYER_SPREAD = [1.0, 0.66, 0.48, 0.34, 0];
+const LAYER_SPREAD = [1.0, 0.66, 0.34, 0];
 
-export type NeuralLayerKind = 'tool' | 'worker' | 'task' | 'team' | 'self';
+export type NeuralLayerKind = 'tool' | 'worker' | 'team' | 'vault';
 
 export type NeuralLayer = {
   kind: NeuralLayerKind;
@@ -48,19 +48,19 @@ export type NeuralLayout = {
 
 const LAYER_OF_KIND: Record<KGNodeKind, number | null> = {
   tool: 0,
+  service: 0,
   employee: 1,
   person: 1,
-  task: 2,
-  team: 3,
-  self: 4,
+  team: 2,
+  vault: 3,
+  task: null,
 };
 
 const LAYER_META: { kind: NeuralLayerKind; name: string }[] = [
-  { kind: 'tool', name: 'INPUT · TOOLS' },
+  { kind: 'tool', name: 'INPUT · SERVICES' },
   { kind: 'worker', name: 'HL 1 · WORKERS' },
-  { kind: 'task', name: 'HL 2 · SOP TASKS' },
-  { kind: 'team', name: 'HL 3 · PILLARS' },
-  { kind: 'self', name: 'OUTPUT · OBSIDIAN' },
+  { kind: 'team', name: 'HL 2 · PILLARS' },
+  { kind: 'vault', name: 'OUTPUT · KNOWLEDGE VAULT' },
 ];
 
 function hashStr(s: string): number {
@@ -110,15 +110,11 @@ export function neuralLayout(graph: KnowledgeGraph): NeuralLayout {
     const a = layerIndexOf.get(e.source);
     const b = layerIndexOf.get(e.target);
     if (a === undefined || b === undefined) continue;
-    if (e.kind === 'reports') {
-      reports.push({ source: e.source, target: e.target });
-      continue;
-    }
     if (Math.abs(a - b) !== 1) continue; // feedforward strands only
     // orient every strand left → right
     const [source, target] = a < b ? [e.source, e.target] : [e.target, e.source];
     strands.push({ source, target, weight: strandWeight(source, target) });
   }
 
-  return { layers, pos, strands, reports };
+  return { layers, pos, strands, reports: [] };
 }

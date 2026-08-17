@@ -12,7 +12,7 @@ function msg(over: Partial<SocialDmMessage> = {}): SocialDmMessage {
     id: 'm1',
     platform: 'instagram',
     subscriberId: 's1',
-    name: 'Alex Rivera',
+    name: 'Abrar Rivera',
     handle: 'alex.rivera',
     text: 'hey',
     direction: 'in',

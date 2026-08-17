@@ -5,13 +5,13 @@ import { parseLiveAccounts, parseHistory, parsePostDays } from '@/lib/connectors
 // live at metadata.profileData.followersCount (NOT top-level profileData).
 const ACCOUNTS_FIXTURE = {
   accounts: [
-    { platform: 'instagram', username: 'founderos.ai', metadata: { profileData: { followersCount: 41200 } } },
-    { platform: 'tiktok', username: 'founderos.ai', metadata: { profileData: { followersCount: 8600 } } },
-    { platform: 'youtube', username: 'founderosai', metadata: { profileData: { followersCount: 920 } } },
+    { platform: 'instagram', username: 'abrxr.ai', metadata: { profileData: { followersCount: 41200 } } },
+    { platform: 'tiktok', username: 'abrxr.ai', metadata: { profileData: { followersCount: 8600 } } },
+    { platform: 'youtube', username: 'abrxrai', metadata: { profileData: { followersCount: 920 } } },
     { platform: 'twitter', username: 'Founderosai', metadata: { profileData: { followersCount: 3350 } } },
-    { platform: 'linkedin', username: 'Alex Rivera', metadata: { profileData: { followersCount: 1510 } } },
+    { platform: 'linkedin', username: 'Abrar Rivera', metadata: { profileData: { followersCount: 1510 } } },
     // facebook count via page fan_count fallback
-    { platform: 'facebook', username: 'Alex Rivera', metadata: { availablePages: [{ fan_count: 42 }] } },
+    { platform: 'facebook', username: 'Abrar Rivera', metadata: { availablePages: [{ fan_count: 42 }] } },
     // no usable count anywhere -> omitted
     { platform: 'pinterest', username: 'x', metadata: { profileData: {} } },
   ],
@@ -33,7 +33,7 @@ describe('parseLiveAccounts', () => {
   });
 
   it('prefixes the handle with @', () => {
-    expect(parseLiveAccounts(ACCOUNTS_FIXTURE).instagram?.handle).toBe('@founderos.ai');
+    expect(parseLiveAccounts(ACCOUNTS_FIXTURE).instagram?.handle).toBe('@abrxr.ai');
   });
 
   it('omits accounts with no resolvable follower count', () => {

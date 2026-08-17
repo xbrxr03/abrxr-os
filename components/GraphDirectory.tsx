@@ -1,11 +1,11 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, ClipboardList, User, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, User, UserRound, type LucideIcon } from 'lucide-react';
 import type { DirectoryGroup } from '@/lib/knowledge-graph';
 
 /**
- * The everything-index of the knowledge graph: every AI agent, human, SOP and
- * tool in labeled groups, alphabetized, scrollable. Clicking a row jumps the
+ * The everything-index of the knowledge graph: every AI agent and human
+ * in labeled groups, alphabetized, scrollable. Clicking a row jumps the
  * graph to that node (camera focus + detail card); hovering pre-lights its
  * chain. Collapsible: when `collapsed`, it shrinks to a slim right-edge rail
  * (click to bring the list back) so the graph — inline or fullscreen — can be
@@ -15,15 +15,11 @@ import type { DirectoryGroup } from '@/lib/knowledge-graph';
 const GROUP_ICON: Record<DirectoryGroup['kind'], LucideIcon> = {
   employee: User,
   person: UserRound,
-  task: ClipboardList,
-  tool: Wrench,
 };
 
 const GROUP_COLOR: Record<DirectoryGroup['kind'], string> = {
   employee: 'var(--accent)',
   person: 'var(--warn)',
-  task: 'var(--brain-1)',
-  tool: 'var(--kg-tool)',
 };
 
 export function GraphDirectory({

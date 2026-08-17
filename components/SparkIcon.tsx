@@ -1,5 +1,5 @@
 /**
- * The agent emblem — the Vantage mark (public/vantage-emblem.png,
+ * The agent emblem — the @abrxr mark (public/vantage-emblem.png,
  * background keyed out and cropped).
  *
  * The PNG is used as a CSS mask over a solid color, so `shade` tints the exact
@@ -21,7 +21,7 @@ export function SparkIcon({
   return (
     <span
       role="img"
-      aria-label="Vantage"
+      aria-label="@abrxr"
       className={`emblem inline-block shrink-0 ${className}`}
       style={{
         width: size,

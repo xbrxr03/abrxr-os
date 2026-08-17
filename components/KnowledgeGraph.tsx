@@ -11,8 +11,8 @@ import {
   forceY,
   type Simulation,
 } from 'd3-force';
-import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, Maximize2, Sparkles, User, UserRound, Users, Wrench, X, type LucideIcon } from 'lucide-react';
-import { graphDirectory, orderGraphDepartments, SELF_ID, toolSlugOf, workerNodeId, type DirectoryGroup, type KGNode, type KGNodeKind, type KnowledgeGraph as KGData } from '@/lib/knowledge-graph';
+import { ArrowLeft, Brain, ChevronLeft, ChevronRight, ClipboardList, Maximize2, Sparkles, User, UserRound, Users, Wrench, X, type LucideIcon } from 'lucide-react';
+import { graphDirectory, orderGraphDepartments, VAULT_ID, toolSlugOf, workerNodeId, type DirectoryGroup, type KGNode, type KGNodeKind, type KnowledgeGraph as KGData } from '@/lib/knowledge-graph';
 import { ACTION_LENSES, ENTITY_LENSES, FUNCTION_LENSES, lensNodeSet, type Lens } from '@/lib/graph-lens';
 import { GraphDirectory } from '@/components/GraphDirectory';
 import { branchPath, branchWidth, cyclicDeltaF, edgeArc, focusWheel, radialRestLayout, responsiveRingR, rotateAbout, shortestAngleDelta, treeLayout, wheelPoint, wheelStageGeom, wheelStageSpot, type RestLayoutResult, type TreeLayoutResult, type TreeNodePos } from '@/lib/tree-layout';
@@ -23,7 +23,7 @@ import { searchMemoryNotes } from '@/lib/memory-search';
 import { headForDepartment } from '@/lib/personnel';
 import type { Agent, AgentRun, Department, Person, SopTask } from '@/lib/schemas';
 import {
-  AgentHarnessCard, GraphHumanDetailCard, MemoryNoteCard, SopTaskDetailCard, ToolDetailCard,
+  AgentHarnessCard, GraphHumanDetailCard, MemoryNoteCard, ToolDetailCard,
   type AgentLite, type ClientLite, type DeptLite, type ToolLite,
 } from '@/components/KnowledgeDetail';
 import { KnowledgeGraphFullscreen } from '@/components/KnowledgeGraphFullscreen';
@@ -46,31 +46,33 @@ const RIM_DELTA_DEG = (WHEEL_GEOM.delta * 180) / Math.PI;
 // tools and SOP tasks smallest and dimmest — radius scales further with
 // connection count (see nodeRadius / TIER_OPACITY).
 const CAT: Record<KGNodeKind, { color: string; Icon: LucideIcon; label: string; r: number }> = {
-  self: { color: 'var(--text)', Icon: Sparkles, label: 'Notes', r: 18 },
+  vault: { color: 'var(--brain-1)', Icon: Brain, label: 'Knowledge Vault', r: 22 },
   team: { color: 'var(--brain-1)', Icon: Users, label: 'Pillars', r: 15 },
   task: { color: 'var(--muted)', Icon: ClipboardList, label: 'SOP tasks', r: 7 },
   person: { color: 'var(--warn)', Icon: UserRound, label: 'Humans', r: 10 },
   employee: { color: 'var(--accent)', Icon: User, label: 'AI agents', r: 10 },
   tool: { color: 'var(--kg-tool)', Icon: Wrench, label: 'Tools', r: 7.5 },
+  service: { color: 'var(--brain-3)', Icon: Sparkles, label: 'Services', r: 6 },
 };
 
-// Everything reads bright at rest (Alex, 2026-07-12: "keep it all lit up"
+// Everything reads bright at rest (Abrar, 2026-07-12: "keep it all lit up"
 // — the old tier dimming made tools/tasks look dark from the top view).
 const TIER_OPACITY: Record<KGNodeKind, number> = {
-  self: 1,
+  vault: 1,
   team: 1,
   person: 0.98,
   employee: 0.98,
   task: 0.94,
   tool: 0.94,
+  service: 0.92,
 };
 
-// legend + hit-test order: the chain as it reads outward from Alex
-const LEGEND_KINDS: KGNodeKind[] = ['self', 'team', 'task', 'person', 'employee', 'tool'];
+// legend + hit-test order: the chain as it reads outward from JARVIS
+const LEGEND_KINDS: KGNodeKind[] = ['vault', 'team', 'employee', 'person', 'service'];
 
 const nodeColor = (n: KGNode) => n.color ?? CAT[n.kind].color;
 
-// Each segment of the chain gets its own visible colour: Alex → department
+// Each segment of the chain gets its own visible colour: Abrar → department
 // (white) → SOP tasks (muted) → the worker who does the job (accent) → tools
 // (cyan); agent↔agent reporting in accent.
 const EDGE_COLOR: Record<string, string> = {
@@ -84,8 +86,7 @@ const EDGE_COLOR: Record<string, string> = {
 
 // Task titles are whole jobs ("Broadcast directives across the fleet") — trim
 // for the on-canvas label; the full title lives in the hover tooltip + card.
-const shortLabel = (n: KGNode) =>
-  n.kind === 'task' && n.label.length > 20 ? `${n.label.slice(0, 18).trimEnd()}…` : n.label;
+const shortLabel = (n: KGNode) => n.label;
 
 // 'about how long ago' for the harness card's last-run line
 const agoLabel = (iso: string): string => {
@@ -99,10 +100,10 @@ const agoLabel = (iso: string): string => {
   return `${Math.floor(h / 24)}d ago`;
 };
 
-// ── Alex memory core (Notes constellation) ────────────────────────────
+// ── Abrar memory core (Notes constellation) ────────────────────────────
 // Constellation disc scales: R_CORE lives in lib/memory-core (the spacing
 // contract against the pillar ring is unit-tested there); the disc shrinks at
-// the trunk base of a focused tree and blooms when Alex is expanded via
+// the trunk base of a focused tree and blooms when Abrar is expanded via
 // one smooth CSS transform.
 const CORE_SCALE_TREE = 38 / R_CORE;
 const CORE_SCALE_EXPANDED = 96 / R_CORE;
@@ -120,7 +121,7 @@ const hashStr = (s: string) => {
 
 // Notes-style folder tinting from the theme's existing palette — stable
 // hash so a folder keeps its color across reloads.
-// The whole vault burns one HARD reddish orange (Alex's call, 2026-07-06)
+// The whole vault burns one HARD reddish orange (Abrar's call, 2026-07-06)
 // — the per-node shimmer opacity plus the synapse sparks carry all the
 // variation. Hubs are the same fire, just bigger, with their radiating spokes.
 const HUB_COLOR = '#e35c35';
@@ -193,7 +194,7 @@ type SimNode = KGNode & { x: number; y: number; vx?: number; vy?: number; fx?: n
 type SimLink = { source: SimNode | string; target: SimNode | string; kind: string };
 
 /**
- * Alex's operating-knowledge graph: Alex at the core, pillars (teams),
+ * Abrar's operating-knowledge graph: Abrar at the core, pillars (teams),
  * their written-out SOP tasks, the single worker (human or AI) who does each
  * job, and their tools — concentric, with live physics, a slowly-rotating
  * orbital backdrop and a faint drifting grid. Hover any node to trace its
@@ -207,7 +208,7 @@ export function KnowledgeGraph({
   repelDefault = 150, linkDistDefault = 60, centerDefault = 0.32,
 }: {
   graph: KGData; agents?: Agent[]; departments?: Department[]; people?: Person[]; tasks?: SopTask[];
-  /** distilled brain-store constellation drawn at the core (Alex = his memory) */
+  /** distilled brain-store constellation drawn at the core (Abrar = his memory) */
   memory?: MemoryGraph;
   /** the client roster shown when the Clients pillar is focused */
   clients?: ClientLite[];
@@ -251,51 +252,29 @@ export function KnowledgeGraph({
   const personById = useMemo(() => new Map(people.map((p) => [`person:${p.id}`, p])), [people]);
   const taskById = useMemo(() => new Map(tasks.map((t) => [`task:${t.id}`, t])), [tasks]);
 
-  // adjacency + relationship maps for hover + pillar focus. The chain is
-  // team —sop→ task —does→ worker —uses→ tool; teamOfWorker is derived through
-  // the worker's one task (plus the member-edge fallback for unassigned rows).
+  // adjacency + relationship maps for hover + pillar focus.
   const {
-    adjacency, byId, tasksOfTeam, teamOfTask, workerOfTask, taskOfWorker,
-    teamOfWorker, workersOfTeam, toolsOfWorker, workersOfTool,
+    adjacency, byId, teamOfWorker, workersOfTeam, toolsOfWorker,
   } = useMemo(() => {
     const adjacency = new Map<string, Set<string>>();
-    const tasksOfTeam = new Map<string, string[]>();
-    const teamOfTask = new Map<string, string>();
-    const workerOfTask = new Map<string, string>();
-    const taskOfWorker = new Map<string, string>();
     const teamOfWorker = new Map<string, string>();
     const workersOfTeam = new Map<string, string[]>();
     const toolsOfWorker = new Map<string, string[]>();
-    const workersOfTool = new Map<string, string[]>();
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     for (const n of graph.nodes) adjacency.set(n.id, new Set([n.id]));
     for (const e of graph.edges) {
       adjacency.get(e.source)?.add(e.target);
       adjacency.get(e.target)?.add(e.source);
-      if (e.kind === 'sop') {
-        teamOfTask.set(e.target, e.source);
-        (tasksOfTeam.get(e.source) ?? tasksOfTeam.set(e.source, []).get(e.source)!).push(e.target);
-      }
-      if (e.kind === 'does') {
-        workerOfTask.set(e.source, e.target);
-        taskOfWorker.set(e.target, e.source);
-      }
       if (e.kind === 'member') teamOfWorker.set(e.source, e.target);
-      if (e.kind === 'uses') {
+      if (e.kind === 'runs' || e.kind === 'has') {
         (toolsOfWorker.get(e.source) ?? toolsOfWorker.set(e.source, []).get(e.source)!).push(e.target);
-        (workersOfTool.get(e.target) ?? workersOfTool.set(e.target, []).get(e.target)!).push(e.source);
       }
-    }
-    for (const [task, worker] of workerOfTask) {
-      const team = teamOfTask.get(task);
-      if (team) teamOfWorker.set(worker, team);
     }
     for (const [worker, team] of teamOfWorker) {
       (workersOfTeam.get(team) ?? workersOfTeam.set(team, []).get(team)!).push(worker);
     }
     return {
-      adjacency, byId, tasksOfTeam, teamOfTask, workerOfTask, taskOfWorker,
-      teamOfWorker, workersOfTeam, toolsOfWorker, workersOfTool,
+      adjacency, byId, teamOfWorker, workersOfTeam, toolsOfWorker,
     };
   }, [graph]);
 
@@ -306,46 +285,37 @@ export function KnowledgeGraph({
     const n = byId.get(id);
     if (!n) return null;
     if (n.kind === 'team') return n.id;
-    if (n.kind === 'task') return teamOfTask.get(n.id) ?? null;
     if (isWorker(n.kind)) return teamOfWorker.get(n.id) ?? null;
-    if (n.kind === 'tool') {
-      const w = (workersOfTool.get(n.id) ?? [])[0];
-      return w ? teamOfWorker.get(w) ?? null : null;
+    if (n.kind === 'service') {
+      // Service nodes inherit their agent's team: svc:cron:agentId:... → emp:agentId
+      const agentId = n.id.split(':')[2];
+      const empId = `emp:${agentId}`;
+      const empNode = byId.get(empId);
+      if (empNode) return teamForFocus(empId);
+      return null;
     }
     return null;
   };
 
-  // The full chain below a worker (its tools) and above it (its task + team).
+  // The full chain below a worker (its services) and above it (its team).
   const chainOfWorker = (w: string, set: Set<string>) => {
     set.add(w);
-    const task = taskOfWorker.get(w);
-    if (task) set.add(task);
     const team = teamOfWorker.get(w);
     if (team) set.add(team);
     for (const tool of toolsOfWorker.get(w) ?? []) set.add(tool);
   };
 
-  // Light a node's whole pillar chain on hover — a department lights its tasks,
-  // the workers who do them AND their tools, not just its direct neighbours.
+  // Light a node's whole pillar chain on hover.
   const litFor = (id: string): Set<string> => {
     const node = byId.get(id);
     const set = new Set<string>([id]);
     if (!node) return set;
     if (node.kind === 'team') {
-      set.add(SELF_ID);
+      set.add(VAULT_ID);
       for (const w of workersOfTeam.get(id) ?? []) chainOfWorker(w, set);
-      for (const t of tasksOfTeam.get(id) ?? []) set.add(t);
-    } else if (node.kind === 'task') {
-      set.add(SELF_ID);
-      const team = teamOfTask.get(id);
-      if (team) set.add(team);
-      const w = workerOfTask.get(id);
-      if (w) chainOfWorker(w, set);
     } else if (isWorker(node.kind)) {
-      set.add(SELF_ID);
+      set.add(VAULT_ID);
       chainOfWorker(id, set);
-    } else if (node.kind === 'tool') {
-      for (const w of workersOfTool.get(id) ?? []) chainOfWorker(w, set);
     } else {
       for (const m of adjacency.get(id) ?? []) set.add(m);
     }
@@ -356,40 +326,32 @@ export function KnowledgeGraph({
 
   const focusSet = useMemo(() => {
     if (!focusTeamId) return null;
-    const set = new Set<string>([SELF_ID, focusTeamId]);
-    for (const t of tasksOfTeam.get(focusTeamId) ?? []) set.add(t);
+    const set = new Set<string>([VAULT_ID, focusTeamId]);
     for (const w of workersOfTeam.get(focusTeamId) ?? []) {
       set.add(w);
       for (const tool of toolsOfWorker.get(w) ?? []) set.add(tool);
     }
     return set;
-  }, [focusTeamId, tasksOfTeam, workersOfTeam, toolsOfWorker]);
+  }, [focusTeamId, workersOfTeam, toolsOfWorker]);
 
   // Organic bottom-to-top tree for EVERY pillar: department at the base
-  // (trunk) → SOP tasks (limbs) → each task's single worker directly above it
-  // → tools (canopy). One layout per department, because the wheel mounts the
-  // departments in EXPANDED form (Alex): the flanks carry their whole tree
-  // tilted on the rim and a step rigidly rotates them into position.
+  // (trunk) → workers → services (canopy). One layout per department.
   const allTrees: Map<string, TreeLayoutResult> = useMemo(() => {
     const byLabel = (a: string, b: string) => (byId.get(a)?.label ?? '').localeCompare(byId.get(b)?.label ?? '');
     const m = new Map<string, TreeLayoutResult>();
     for (const team of graph.nodes.filter((n) => n.kind === 'team')) {
-      const taskIds = (tasksOfTeam.get(team.id) ?? []).slice().sort(byLabel);
-      const workerByTask: Record<string, string> = {};
+      const workerIds = (workersOfTeam.get(team.id) ?? []).slice().sort(byLabel);
       const toolsByWorker: Record<string, string[]> = {};
-      for (const t of taskIds) {
-        const w = workerOfTask.get(t);
-        if (!w) continue;
-        workerByTask[t] = w;
+      for (const w of workerIds) {
         toolsByWorker[w] = (toolsOfWorker.get(w) ?? []).slice().sort(byLabel);
       }
       m.set(
         team.id,
         treeLayout({
-          selfId: SELF_ID,
+          selfId: VAULT_ID,
           teamId: team.id,
-          taskIds,
-          workerByTask,
+          taskIds: [],
+          workerByTask: {},
           toolsByWorker,
           width: W,
           height: H,
@@ -398,7 +360,7 @@ export function KnowledgeGraph({
       );
     }
     return m;
-  }, [graph, tasksOfTeam, workerOfTask, toolsOfWorker, byId]);
+  }, [graph, workersOfTeam, toolsOfWorker, byId]);
   const allTreesRef = useRef(allTrees);
   allTreesRef.current = allTrees;
 
@@ -414,19 +376,19 @@ export function KnowledgeGraph({
     );
     const toolsByPillar = new Map<string, string[]>();
     for (const n of graph.nodes) {
-      if (n.kind !== 'tool') continue;
-      const users = workersOfTool.get(n.id) ?? [];
-      const team = users.length ? teamOfWorker.get(users[0]) ?? null : null;
+      if (n.kind !== 'service' && n.kind !== 'tool') continue;
+      const empId = n.kind === 'service' ? `emp:${n.id.split(':')[2]}` : null;
+      const team = empId ? teamOfWorker.get(empId) ?? null : null;
       if (team) (toolsByPillar.get(team) ?? toolsByPillar.set(team, []).get(team)!).push(n.id);
     }
     const pillars = teams.map((t) => ({
       teamId: t.id,
-      taskIds: tasksOfTeam.get(t.id) ?? [],
+      taskIds: [],
       workerIds: workersOfTeam.get(t.id) ?? [],
       toolIds: toolsByPillar.get(t.id) ?? [],
     }));
-    return radialRestLayout({ selfId: SELF_ID, pillars, ringR: RING_R, cx: CX, cy: CY });
-  }, [graph, tasksOfTeam, workersOfTeam, workersOfTool, teamOfWorker]);
+    return radialRestLayout({ selfId: VAULT_ID, pillars, ringR: RING_R, cx: CX, cy: CY });
+  }, [graph, workersOfTeam, teamOfWorker]);
 
   // Staggered label rows for the focused tree: within each band (tasks,
   // workers, tools) labels alternate between two heights so long titles stay
@@ -514,7 +476,7 @@ export function KnowledgeGraph({
   // so every sector's rim spot sweeps continuously along the arc: pressing an
   // arrow ROTATES the wheel and the neighbor arcs up into the top view.
   // stageVel gives it MASS: the turn winds up, coasts, and settles like a
-  // large wheel instead of springing (Alex: "a large wheel animation").
+  // large wheel instead of springing (Abrar: "a large wheel animation").
   const stagePhaseRef = useRef(0);
   const stageTargetRef = useRef(0);
   const stageVelRef = useRef(0);
@@ -548,7 +510,7 @@ export function KnowledgeGraph({
       if (focused()) return wheelPoint(r, { x: CX, y: CY }, FOCUS_WHEEL, wheelRef.current);
       return rotateAbout(r, { x: CX, y: CY }, wheelRef.current);
     };
-    // the rim (Alex: a huge wheel with the departments ALREADY expanded):
+    // the rim (Abrar: a huge wheel with the departments ALREADY expanded):
     // every department's full tree is mounted on the rim at its sector angle
     // and rigidly rotated about the sunken hub by the LIVE eased phase — an
     // arrow press rotates the whole assembly clockwise/counterclockwise and
@@ -853,7 +815,7 @@ export function KnowledgeGraph({
         const n = nodesRef.current.find((m) => m.id === id);
         return n ? { x: n.x, y: n.y } : null;
       };
-      const coreCenter = posOf(SELF_ID) ?? { x: CX, y: CY };
+      const coreCenter = posOf(VAULT_ID) ?? { x: CX, y: CY };
       const proj = c.selectedMemoryId ? memProjRef.current.get(c.selectedMemoryId) : null;
       // the field is rotated by memRot, so the camera aims at the note's
       // effective (rotated) position — rotation is frozen while notes are
@@ -887,7 +849,7 @@ export function KnowledgeGraph({
       // communication pulses along the live spokes (skip under reduced motion)
       if (!reduced) {
         const now = performance.now();
-        const selfPos = posOf(SELF_ID);
+        const selfPos = posOf(VAULT_ID);
         for (const [key, el] of commRefs.current) {
           const sep = key.lastIndexOf(':');
           const teamId = key.slice(0, sep);
@@ -929,7 +891,7 @@ export function KnowledgeGraph({
 
   const nodes = nodesRef.current;
   const links = linksRef.current;
-  // lenses (Alex taxonomy): slice the graph by entity type, business
+  // lenses (Abrar taxonomy): slice the graph by entity type, business
   // function, or action — the matching nodes stay lit, everything else dims.
   // Focus and hover both outrank an armed lens.
   const [lensId, setLensId] = useState<string | null>(null);
@@ -1011,7 +973,7 @@ export function KnowledgeGraph({
 
   // ── communication pulses ────────────────────────────────────────────────────
   // Little dots ride the pillar spokes between the memory core and each
-  // department head — outbound white (Alex briefing the pillar), inbound in
+  // department head — outbound white (Abrar briefing the pillar), inbound in
   // the pillar's color (the department reporting home). Positioned imperatively
   // in the camera rAF (they must follow LIVE drifting endpoints), so React
   // renders each circle exactly once.
@@ -1198,7 +1160,7 @@ export function KnowledgeGraph({
         ))}
         </g>
 
-        {/* the middle of the brain is Notes: all of Alex's markdown */}
+        {/* the middle of the brain is Notes: all of Abrar's markdown */}
         <text
           y={R_CORE + 22}
           textAnchor="middle"
@@ -1224,7 +1186,7 @@ export function KnowledgeGraph({
       <>
         {/* (No edge vignette: on light themes its var(--bg) overlay painted a
             darker rectangular frame around a lighter center — the "faint box"
-            Alex flagged. The canvas now fills the frame cleanly.) */}
+            Abrar flagged. The canvas now fills the frame cleanly.) */}
         {/* ring guides ride the same wheel as the nodes: small sunburst at
             home, huge low-hub arcs in focus — cx/cy/r are CSS-transitionable,
             so the rails visibly morph into the apparatus instead of floating
@@ -1235,8 +1197,7 @@ export function KnowledgeGraph({
           const glide = { transition: 'cx 900ms var(--ease), cy 900ms var(--ease), r 900ms var(--ease)' } as const;
           return (
             <>
-              <circle cx={gc.x} cy={gc.y} r={((RING_R[2] + RING_R[3]) / 2) * gk} fill="none" stroke="var(--border)" strokeWidth="1" opacity={0.28} style={glide} />
-              <circle cx={gc.x} cy={gc.y} r={((RING_R[3] + RING_R[4]) / 2) * gk} fill="none" stroke="var(--border)" strokeWidth="1" opacity={0.2} style={glide} />
+              <circle cx={gc.x} cy={gc.y} r={((RING_R[2] + RING_R[3]) / 2) * gk} fill="none" stroke="var(--border)" strokeWidth="1" opacity={0.2} style={glide} />
               <g ref={rimGuideRef} opacity={0.55}>
                 {!focusTree && (
                   <animateTransform attributeName="transform" attributeType="XML" type="rotate" from={`0 ${CX} ${CY}`} to={`360 ${CX} ${CY}`} dur="150s" repeatCount="indefinite" />
@@ -1255,8 +1216,6 @@ export function KnowledgeGraph({
 
   // ── selection / panel data ────────────────────────────────────────────────
   const selectedAgent = selectedAgentId ? agentById.get(selectedAgentId) : null;
-  const selectedAgentTaskId = selectedAgentId ? taskOfWorker.get(selectedAgentId) ?? null : null;
-  const selectedAgentTask = selectedAgentTaskId ? taskById.get(selectedAgentTaskId) ?? null : null;
   const selectedAgentParent = selectedAgent?.parentId
     ? agents.find((a) => a.id === selectedAgent.parentId) ?? null
     : null;
@@ -1272,9 +1231,7 @@ export function KnowledgeGraph({
   const toolWiki = selectedToolId
     ? buildToolWiki(
         toolSlugOf(selectedToolId),
-        (workersOfTool.get(selectedToolId) ?? []).map(
-          (w) => agentById.get(w)?.name ?? personById.get(w)?.name ?? byId.get(w)?.label ?? w,
-        ),
+        [],
       )
     : null;
 
@@ -1285,12 +1242,7 @@ export function KnowledgeGraph({
       return { slug, name: prettifySlug(slug), mcp: buildToolWiki(slug).mcp };
     });
 
-  const selectedTask = selectedTaskId ? taskById.get(selectedTaskId) : null;
-  const selectedTaskWorker = selectedTaskId ? workerOfTask.get(selectedTaskId) ?? null : null;
-  const selectedTaskWorkerNode = selectedTaskWorker ? byId.get(selectedTaskWorker) : null;
   const selectedHuman = selectedHumanId ? personById.get(selectedHumanId) : null;
-  const selectedHumanTaskId = selectedHumanId ? taskOfWorker.get(selectedHumanId) ?? null : null;
-  const selectedHumanTask = selectedHumanTaskId ? taskById.get(selectedHumanTaskId) ?? null : null;
 
   const deptList = useMemo<DeptLite[]>(
     () =>
@@ -1337,7 +1289,7 @@ export function KnowledgeGraph({
     setFocusId(null);
     setCoreExpanded(false);
     clearDetail();
-    // GLIDE back to the main view (Alex, 2026-07-12: "see the animation of
+    // GLIDE back to the main view (Abrar, 2026-07-12: "see the animation of
     // it going back into the circle form") — the tree unwinds and every node
     // flows firmly onto its sunburst spot: a near-rigid rest pull for ~1.1s so
     // the circle re-forms visibly but decisively, no tornado aftermath.
@@ -1408,16 +1360,14 @@ export function KnowledgeGraph({
     [agents, departments, people, tasks, graph],
   );
   const pickFromDirectory = (kind: DirectoryGroup['kind'], id: string) => {
-    if (kind === 'tool') selectToolSlug(id);
-    else if (kind === 'task') selectTask(id);
-    else selectWorker(id);
+    selectWorker(id);
   };
   const hoverFromDirectory = (kind: DirectoryGroup['kind'], id: string | null) => {
     if (!id) {
       setHoverId(null);
       return;
     }
-    const nodeId = kind === 'tool' ? graph.nodes.find((n) => n.kind === 'tool' && toolSlugOf(n.id) === id)?.id ?? null : id;
+    const nodeId = id;
     setHoverId(nodeId);
   };
   const directoryPanel = (
@@ -1430,11 +1380,10 @@ export function KnowledgeGraph({
     <div className="flex items-center gap-3 rounded-sm-t border border-os-border-strong bg-os-bg/85 px-2.5 py-1.5 backdrop-blur">
       {(
         [
-          { label: 'Notes', color: HUB_COLOR, Icon: CAT.self.Icon },
+          { label: 'Knowledge Vault', color: HUB_COLOR, Icon: CAT.vault.Icon },
           { label: 'Human', color: CAT.person.color, Icon: CAT.person.Icon },
           { label: 'AI agent', color: CAT.employee.color, Icon: CAT.employee.Icon },
-          { label: 'Tool', color: CAT.tool.color, Icon: CAT.tool.Icon },
-          { label: 'SOP task', color: CAT.task.color, Icon: CAT.task.Icon },
+          { label: 'Service', color: CAT.service.color, Icon: CAT.service.Icon },
         ] as const
       ).map(({ label, color, Icon }) => (
         <span key={label} className="flex items-center gap-1.5 font-mono text-[9.5px] text-os-muted">
@@ -1468,8 +1417,8 @@ export function KnowledgeGraph({
   ) : null;
 
   const onNodeClick = (n: KGNode) => {
-    if (n.kind === 'self') {
-      // Alex IS the memory: clicking him dives into (or out of) the
+    if (n.kind === 'vault') {
+      // Abrar IS the memory: clicking him dives into (or out of) the
       // constellation. Without memory data he stays the old clear-all anchor.
       if (memoryOn) {
         const entering = !coreExpanded;
@@ -1494,11 +1443,6 @@ export function KnowledgeGraph({
       setFocusId(n.id);
       clearDetail();
       if (!was) setSelectedHumanId(n.id);
-    } else if (n.kind === 'task') {
-      const was = selectedTaskId === n.id;
-      setFocusId((f) => teamForFocus(n.id) ?? f);
-      clearDetail();
-      if (!was) setSelectedTaskId(n.id);
     } else if (n.kind === 'tool') {
       const was = selectedToolId === n.id;
       setFocusId((f) => teamForFocus(n.id) ?? f);
@@ -1514,7 +1458,7 @@ export function KnowledgeGraph({
   const agentCard = selectedAgent ? (
     <AgentHarnessCard
       agent={selectedAgent}
-      task={selectedAgentTask}
+      task={null}
       parentName={selectedAgentParent?.name ?? null}
       parentAgentId={selectedAgentParent?.id ?? null}
       subAgents={selectedAgentSubs}
@@ -1524,28 +1468,7 @@ export function KnowledgeGraph({
       onClose={() => setSelectedAgentId(null)}
       onTool={selectToolSlug}
       onAgent={(id) => selectAgent(`emp:${id}`)}
-      onTask={selectedAgentTaskId ? () => selectTask(selectedAgentTaskId) : undefined}
-    />
-  ) : null;
-
-  const taskRuntime = (() => {
-    if (!selectedTask) return null;
-    if (selectedTask.assigneeKind === 'person') return 'human · judgment call';
-    const a = agents.find((x) => x.id === selectedTask.assigneeId);
-    return a ? `${a.instance} · ${a.model}` : null;
-  })();
-
-  const taskCard = selectedTask ? (
-    <SopTaskDetailCard
-      task={selectedTask}
-      assigneeName={selectedTaskWorkerNode?.label ?? selectedTask.assigneeId}
-      assigneeKindLabel={selectedTask.assigneeKind === 'person' ? 'human employee' : 'AI agent'}
-      assigneeColor={selectedTask.assigneeKind === 'person' ? 'var(--warn)' : 'var(--accent)'}
-      runtime={taskRuntime}
-      tools={toolChips(selectedTaskWorker)}
-      onClose={clearDetail}
-      onAssignee={selectedTaskWorker ? () => selectWorker(selectedTaskWorker) : undefined}
-      onTool={selectToolSlug}
+      onTask={undefined}
     />
   ) : null;
 
@@ -1554,10 +1477,10 @@ export function KnowledgeGraph({
       person={selectedHuman}
       deptName={byId.get(`team:${selectedHuman.departmentId}`)?.label ?? selectedHuman.departmentId}
       color="var(--warn)"
-      task={selectedHumanTask}
+      task={null}
       tools={toolChips(selectedHumanId)}
       onClose={clearDetail}
-      onTask={selectedHumanTaskId ? () => selectTask(selectedHumanTaskId) : undefined}
+      onTask={undefined}
       onTool={selectToolSlug}
     />
   ) : null;
@@ -1572,7 +1495,7 @@ export function KnowledgeGraph({
   ) : null;
 
   // (The Clients pillar used to auto-open its roster in the detail slot —
-  // Alex read the unprompted pop-up as a bug, 2026-07-12. Cards now open
+  // Abrar read the unprompted pop-up as a bug, 2026-07-12. Cards now open
   // only when a node is explicitly clicked, on every pillar equally.)
 
   // ── node dragging ───────────────────────────────────────────────────────────
@@ -1801,7 +1724,7 @@ export function KnowledgeGraph({
           </g>
         )}
 
-        {/* the flank departments ride the rim ALREADY EXPANDED (Alex): their
+        {/* the flank departments ride the rim ALREADY EXPANDED (Abrar): their
             limbs draw faint from the live gliding nodes, so each tilted tree
             reads as a whole department mounted on the huge wheel */}
         {focusTree && flankTeams && (
@@ -1809,7 +1732,7 @@ export function KnowledgeGraph({
             {[...flankTeams].map((teamId) =>
               (allTrees.get(teamId)?.branches ?? []).map((b, i) => {
                 // the shared trunk base (self) belongs to the apex tree only
-                if (b.source === SELF_ID || b.target === SELF_ID) return null;
+                if (b.source === VAULT_ID || b.target === VAULT_ID) return null;
                 const s = posById.get(b.source);
                 const t = posById.get(b.target);
                 if (!s || !t) return null;
@@ -1831,15 +1754,15 @@ export function KnowledgeGraph({
         {nodes.map((n) => {
           const cat = CAT[n.kind];
           const color = nodeColor(n);
-          // inside the memory only Alex + the pillar gateways stay visible
+          // inside the memory only Abrar + the pillar gateways stay visible
           const dim = coreExpanded
-            ? n.kind !== 'self' && n.kind !== 'team'
+            ? n.kind !== 'vault' && n.kind !== 'team'
             : lit
               ? !lit.has(n.id)
               : false;
           const inFocus = focusSet?.has(n.id) ?? false;
           const selected = selectedAgentId === n.id || selectedToolId === n.id || selectedTaskId === n.id || selectedHumanId === n.id;
-          const showLabel = n.kind === 'self' || n.kind === 'team' || inFocus || (hoverId ? (lit?.has(n.id) ?? false) : false);
+          const showLabel = n.kind === 'vault' || n.kind === 'team' || inFocus || (hoverId ? (lit?.has(n.id) ?? false) : false);
           const Icon = cat.Icon;
           // tier radius + a connection-count bump for workers and tools, so
           // heavily-wired nodes read heavier at a glance
@@ -1847,9 +1770,9 @@ export function KnowledgeGraph({
           const r = cat.r + (isWorker(n.kind) || n.kind === 'tool' ? Math.min(2.5, degree * 0.3) : 0);
           // hierarchy brightness at rest; dimmed nodes drop to 0.15 on hover,
           // in focus, ONLY the flanking pillar gateways stay visible beside
-          // the tree (Alex: nothing behind the pillar I'm looking at) —
+          // the tree (Abrar: nothing behind the pillar I'm looking at) —
           // every other unfocused node rides the carousel fully hidden
-          // flanks show a PORTION of their department (Alex): the gateway
+          // flanks show a PORTION of their department (Abrar): the gateway
           // reads at 0.6, its condensed cluster at a whisper — transparent so
           // it never overbears the stage; everything further is fully hidden
           const sectorTeam = n.kind === 'team' ? n.id : teamForFocus(n.id);
@@ -1868,11 +1791,11 @@ export function KnowledgeGraph({
                 : 0.15
             : TIER_OPACITY[n.kind];
 
-          // Alex rendered as his memory: the Notes constellation of real
+          // Abrar rendered as his memory: the Notes constellation of real
           // brain-store notes, folder-tinted, wikilinks as hairlines. Collapsed
-          // it's one Alex-sized click target; expanded (camera dived in) the
+          // it's one Abrar-sized click target; expanded (camera dived in) the
           // individual notes become readable and clickable.
-          if (n.kind === 'self' && memoryOn) {
+          if (n.kind === 'vault' && memoryOn) {
             return (
               <g
                 key={n.id}
@@ -1900,7 +1823,7 @@ export function KnowledgeGraph({
                   onNodeClick(n);
                 }}
               >
-                <title>Notes: all of Alex&apos;s markdown, click to open the graph</title>
+                <title>Notes: all of Abrar&apos;s markdown, click to open the graph</title>
                 {memoryCoreInner}
                 {/* synapse sparks — positions written from the camera rAF */}
                 <g
@@ -2057,21 +1980,82 @@ export function KnowledgeGraph({
               {/* selection echoes the vault's orange — one visual language
                   between the core and the outlined outer nodes */}
               {selected && <circle r={r + 3.5} fill="none" stroke={HUB_COLOR} strokeWidth={1} opacity={0.4} />}
-              <circle r={r} fill={n.kind === 'self' ? color : 'var(--surface)'} stroke={color} strokeWidth={selected || hoverId === n.id ? 2.5 : 1.5} />
-              <g style={{ color: n.kind === 'self' ? 'var(--bg)' : color }}>
-                <Icon x={-r * 0.62} y={-r * 0.62} width={r * 1.24} height={r * 1.24} strokeWidth={2} />
-              </g>
+              {n.kind === 'vault' ? (
+                /* Knowledge Vault: a mini knowledge library cluster —
+                   organized dot clusters representing the shared knowledge
+                   every agent reads from and writes to. Click to expand. */
+                <>
+                  {/* soft glow behind the cluster */}
+                  <circle r={r} fill="var(--brain-1)" opacity={0.1} />
+                  <circle r={r} fill="none" stroke={color} strokeWidth={0.5} opacity={0.25} strokeDasharray="2 3" />
+                  {/* inner ring of knowledge dots — organized clusters */}
+                  {Array.from({ length: 24 }, (_, i) => {
+                    // 3 concentric rings: inner (6), mid (9), outer (9)
+                    const ring = i < 6 ? 0 : i < 15 ? 1 : 2;
+                    const ringR = [4, 9, 14][ring] * (r / 22);
+                    const dotsInRing = [6, 9, 9][ring];
+                    const idxInRing = i - [0, 6, 15][ring];
+                    const angle = (idxInRing / dotsInRing) * Math.PI * 2 + ring * 0.5;
+                    const dx = Math.cos(angle) * ringR;
+                    const dy = Math.sin(angle) * ringR;
+                    const dotR = ring === 0 ? 1.8 : ring === 1 ? 1.4 : 1.1;
+                    const opacity = ring === 0 ? 0.9 : ring === 1 ? 0.7 : 0.5;
+                    return <circle key={i} cx={dx} cy={dy} r={dotR} fill={color} opacity={opacity} />;
+                  })}
+                  {/* connection lines between inner and mid ring — knowledge graph edges */}
+                  {[0, 1, 2, 3, 4, 5].map((i) => {
+                    const innerAngle = (i / 6) * Math.PI * 2;
+                    const outerAngle = ((i * 1.5 + 0.5) / 9) * Math.PI * 2 + 0.5;
+                    const r0 = 4 * (r / 22);
+                    const r1 = 9 * (r / 22);
+                    return (
+                      <line
+                        key={i}
+                        x1={Math.cos(innerAngle) * r0}
+                        y1={Math.sin(innerAngle) * r0}
+                        x2={Math.cos(outerAngle) * r1}
+                        y2={Math.sin(outerAngle) * r1}
+                        stroke={color}
+                        strokeWidth={0.3}
+                        opacity={0.2}
+                      />
+                    );
+                  })}
+                  {/* core dot */}
+                  <circle cx={0} cy={0} r={2.2} fill={color} />
+                </>
+              ) : (
+                <>
+                  <circle r={r} fill="var(--surface)" stroke={color} strokeWidth={selected || hoverId === n.id ? 2.5 : 1.5} />
+                  <g style={{ color }}>
+                    <Icon x={-r * 0.62} y={-r * 0.62} width={r * 1.24} height={r * 1.24} strokeWidth={2} />
+                  </g>
+                </>
+              )}
               {showLabel && (
                 <text
                   x={0}
                   y={r + 11 + (labelDy.get(n.id) ?? 0)}
                   textAnchor="middle"
                   fontFamily="var(--font-mono)"
-                  fontWeight={n.kind === 'self' || n.kind === 'team' ? 600 : 400}
+                  fontWeight={n.kind === 'vault' || n.kind === 'team' ? 600 : 400}
                   fill={n.kind === 'team' ? color : 'var(--text-2)'}
-                  style={fixedLabel(n.kind === 'self' || n.kind === 'team' ? 10 : n.kind === 'task' ? 8.5 : 9)}
+                  style={fixedLabel(n.kind === 'vault' || n.kind === 'team' ? 10 : 9)}
                 >
                   {shortLabel(n)}
+                </text>
+              )}
+              {n.sub && showLabel && (
+                <text
+                  x={0}
+                  y={r + 21 + (labelDy.get(n.id) ?? 0)}
+                  textAnchor="middle"
+                  fontFamily="var(--font-mono)"
+                  fontWeight={400}
+                  fill="var(--text-3)"
+                  style={fixedLabel(7.5)}
+                >
+                  {n.sub}
                 </text>
               )}
             </g>
@@ -2168,7 +2152,7 @@ export function KnowledgeGraph({
           currentTeamId={focusTeamId}
           currentDept={currentDept}
           toolWiki={toolWiki}
-          extraDetail={agentCard ?? taskCard ?? humanCard ?? memoryCard}
+          extraDetail={agentCard ?? humanCard ?? memoryCard}
           coreOpen={coreExpanded}
           onCollapseCore={clearAll}
           searchSlot={vaultSearchInput}
@@ -2280,7 +2264,7 @@ export function KnowledgeGraph({
           {/* inline detail overlay — agent, tool, SOP task, human, memory note,
               or the Clients roster. The trail bar walks you back UP: node →
               pillar (this button) → home (the pillar bar's Back). */}
-          {(agentCard || toolWiki || taskCard || humanCard || memoryCard) && (
+          {(agentCard || toolWiki || humanCard || memoryCard) && (
             <div className="kg-panel absolute right-3 top-[46px] z-10 flex max-h-[calc(100%-58px)] w-[300px] flex-col overflow-hidden rounded-lg-t border border-os-border-strong bg-os-bg/95 backdrop-blur">
               <button
                 onClick={clearDetail}
@@ -2295,7 +2279,7 @@ export function KnowledgeGraph({
               {toolWiki ? (
                 <ToolDetailCard wiki={toolWiki} onClose={() => setSelectedToolId(null)} />
               ) : (
-                agentCard ?? taskCard ?? humanCard ?? memoryCard
+                agentCard ?? humanCard ?? memoryCard
               )}
             </div>
           )}

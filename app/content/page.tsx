@@ -9,7 +9,7 @@ import type { Agent } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
 
-// The Vantage content-intelligence system this view backlinks out to.
+// The @abrxr content-intelligence system this view backlinks out to.
 const INTEL_URL = 'https://intel.vantage.ai';
 const INTEL_ANALYTICS_URL = 'https://intel.vantage.ai/my-analytics';
 
@@ -112,14 +112,14 @@ export default async function ContentPage() {
         right={<Badge tone="accent">{crew.length} agents</Badge>}
       />
 
-      {/* Backlinks to the Vantage content-intelligence system */}
+      {/* Backlinks to the @abrxr content-intelligence system */}
       <section>
         <SectionHead label="Content intelligence" />
         <div className="grid gap-3 sm:grid-cols-2">
           <BacklinkCard
             href={INTEL_URL}
             icon={Brain}
-            title="Vantage Intel"
+            title="@abrxr Intel"
             sub="Your content intelligence system — research, hooks, and what's working, feeding the content agent."
           />
           <BacklinkCard

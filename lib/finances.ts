@@ -19,7 +19,7 @@ export type IncomeAccount = {
   income: number | null; // month-to-date income in USD (null = pending)
 };
 
-/** Recent outgoing transfer (e.g. Wise) — money Alex sent out. */
+/** Recent outgoing transfer (e.g. Wise) — money Abrar sent out. */
 export type OutgoingTransfer = {
   amountCents: number;
   currency: string;
@@ -29,9 +29,9 @@ export type OutgoingTransfer = {
 };
 
 /**
- * Every processor Alex runs money through. Stripe carries its real
+ * Every processor Abrar runs money through. Stripe carries its real
  * month-to-date income when connected; the rest are multi-account-ready slots
- * (two FanBasis for Vantage / Launchpad Cohort, two Wise). `configured` flags
+ * (two FanBasis for @abrxr / Launchpad Cohort, two Wise). `configured` flags
  * which accounts have keys in the env (from `configuredProcessors`); `live`
  * means a real pull is actually happening — true only for Stripe today, so a
  * key-set-but-not-yet-integrated account reads "key set", never a faked number.
@@ -64,7 +64,7 @@ export function incomeAccounts(
       income: stripe.connected ? stripe.mtdUsd : null,
     },
     account('paypal', 'PayPal', 'PayPal'),
-    account('fanbasis-vantage', 'FanBasis', 'FanBasis · Vantage'),
+    account('fanbasis-vantage', 'FanBasis', 'FanBasis · @abrxr'),
     account('fanbasis-lc', 'FanBasis', 'FanBasis · Launchpad Cohort'),
     account('wise-1', 'Wise', 'Wise · Account 1'),
     account('wise-2', 'Wise', 'Wise · Account 2'),

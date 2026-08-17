@@ -17,16 +17,14 @@ describe('VENTURES', () => {
     expect(new Set(VENTURES.map((v) => v.color)).size).toBe(2);
     expect(new Set(VENTURES.map((v) => v.brainTag)).size).toBe(2);
     for (const v of VENTURES) {
-      expect(v.focus.length).toBeGreaterThan(0); // executive task list
+      expect(v.focus.length).toBeGreaterThan(0);
       expect(v.detail.length).toBeGreaterThan(0);
     }
   });
 
   test('venture colors match each real brand source', () => {
     const byId = new Map(VENTURES.map((v) => [v.id, v]));
-    // Vantage — sampled from VANTAGE LOGO (spring green)
     expect(byId.get('vantage')?.color).toBe('#00ffaa');
-    // Launchpad Cohort — hsl(355 70% 50%) from the live site theme + brand guide
     expect(byId.get('launchpad-cohort')?.color).toBe('#d9263f');
   });
 
@@ -51,17 +49,6 @@ describe('VENTURES', () => {
       }
     }
   });
-
-  test('every venture staffs marketing, communication, and finances at minimum', () => {
-    for (const v of VENTURES) {
-      for (const required of ['marketing', 'communication', 'finances']) {
-        expect(
-          (v.areaAgents[required] ?? []).length,
-          `${v.id} has no agents on ${required}`,
-        ).toBeGreaterThan(0);
-      }
-    }
-  });
 });
 
 describe('lookups', () => {
@@ -78,13 +65,9 @@ describe('lookups', () => {
     }
   });
 
-  test('venturesForAgent reverse lookup: shared infra agents serve both ventures', () => {
-    expect(venturesForAgent('conductor').map((v) => v.id)).toEqual([
+  test('JARVIS serves both ventures (shared orchestrator)', () => {
+    expect(venturesForAgent('jarvis').map((v) => v.id)).toEqual([
       'vantage', 'launchpad-cohort',
     ]);
-  });
-
-  test('whatsapp-worker serves launchpad-cohort (students live on WhatsApp)', () => {
-    expect(venturesForAgent('whatsapp-worker').some((v) => v.id === 'launchpad-cohort')).toBe(true);
   });
 });

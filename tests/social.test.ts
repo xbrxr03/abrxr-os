@@ -25,7 +25,7 @@ describe('social schemas', () => {
       SocialAccountSchema.parse({ platform: 'myspace', handle: '@x', url: null, order: 1 }),
     ).toThrow();
     expect(() =>
-      SocialAccountSchema.parse({ platform: 'instagram', handle: '@founderos.ai', url: null, order: 1 }),
+      SocialAccountSchema.parse({ platform: 'instagram', handle: '@abrxr.ai', url: null, order: 1 }),
     ).not.toThrow();
   });
 
@@ -38,8 +38,8 @@ describe('social schemas', () => {
 describe('social repo', () => {
   test('round-trips accounts ordered by their order column', () => {
     db = openDb(':memory:');
-    db.social.upsertAccount({ platform: 'tiktok', handle: '@founderos.ai', url: null, order: 2 });
-    db.social.upsertAccount({ platform: 'instagram', handle: '@founderos.ai', url: null, order: 1 });
+    db.social.upsertAccount({ platform: 'tiktok', handle: '@abrxr.ai', url: null, order: 2 });
+    db.social.upsertAccount({ platform: 'instagram', handle: '@abrxr.ai', url: null, order: 1 });
     expect(db.social.accounts().map((a) => a.platform)).toEqual(['instagram', 'tiktok']);
   });
 
@@ -123,10 +123,10 @@ describe('syncSocialSnapshots', () => {
     const recorded = syncSocialSnapshots(
       db,
       {
-        instagram: { handle: '@founderos.ai', followers: 42000 },
-        tiktok: { handle: '@founderos.ai', followers: 12000 },
-        facebook: { handle: 'Alex Rivera', followers: 100 }, // untracked platform
-        linkedin: { handle: 'Alex Rivera' }, // no follower count yet
+        instagram: { handle: '@abrxr.ai', followers: 42000 },
+        tiktok: { handle: '@abrxr.ai', followers: 12000 },
+        facebook: { handle: 'Abrar Rivera', followers: 100 }, // untracked platform
+        linkedin: { handle: 'Abrar Rivera' }, // no follower count yet
       },
       '2026-06-13',
     );
@@ -190,7 +190,7 @@ describe('platformDetail', () => {
     db = openDb(':memory:');
     seedDatabase(db);
     const detail = platformDetail(db, 'instagram');
-    expect(detail?.account.handle).toBe('@founderos.ai');
+    expect(detail?.account.handle).toBe('@abrxr.ai');
     expect(detail?.snapshots.length).toBeGreaterThanOrEqual(1);
     expect(detail?.growth).toHaveProperty('d7');
     expect(detail?.growth).toHaveProperty('d30');
@@ -209,9 +209,9 @@ describe('seeded social data', () => {
     db = openDb(':memory:');
     seedDatabase(db);
     const byPlatform = new Map(db.social.accounts().map((a) => [a.platform, a]));
-    expect(byPlatform.get('instagram')?.handle).toBe('@founderos.ai');
+    expect(byPlatform.get('instagram')?.handle).toBe('@abrxr.ai');
     expect(byPlatform.get('twitter')?.handle).toBe('@Founderosai');
-    expect(byPlatform.get('linkedin')?.handle).toBe('Alex Rivera');
+    expect(byPlatform.get('linkedin')?.handle).toBe('Abrar Rivera');
   });
 
   test('seeds multi-month history ending at the seeded current value', () => {

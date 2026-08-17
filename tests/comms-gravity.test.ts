@@ -25,7 +25,7 @@ describe('commsLane — source + inbox, unknown -> misc', () => {
   });
 
   it('routes a known (tagged) sender in a work inbox to work', () => {
-    expect(commsLane(item({ source: 'email', title: 'Vantage — Client', priority: 1 }))).toBe('work');
+    expect(commsLane(item({ source: 'email', title: '@abrxr — Client', priority: 1 }))).toBe('work');
   });
 
   it('routes an unknown (untagged) sender in a work inbox to misc', () => {
@@ -35,7 +35,7 @@ describe('commsLane — source + inbox, unknown -> misc', () => {
 
 describe('commsLane — work keywords rescue untagged work mail from misc', () => {
   it('routes an untagged work-inbox email to work when it matches a keyword', () => {
-    expect(commsLane(item({ title: 'Northwind — nobody', preview: 'Vantage invoice' }), ['vantage'])).toBe('work');
+    expect(commsLane(item({ title: 'Northwind — nobody', preview: '@abrxr invoice' }), ['vantage'])).toBe('work');
   });
 
   it('is case-insensitive on keyword matches', () => {
@@ -47,7 +47,7 @@ describe('commsLane — work keywords rescue untagged work mail from misc', () =
   });
 
   it('lets a work keyword beat a personal-named inbox', () => {
-    expect(commsLane(item({ title: 'Personal — x', preview: 'Vantage deal' }), ['vantage'])).toBe('work');
+    expect(commsLane(item({ title: 'Personal — x', preview: '@abrxr deal' }), ['vantage'])).toBe('work');
   });
 
   it('still sends unmatched untagged work mail to misc', () => {
@@ -61,8 +61,8 @@ describe('commsLane — work keywords rescue untagged work mail from misc', () =
 
 describe('parseWorkKeywords', () => {
   it('splits on commas, trims, and drops empties', () => {
-    expect(parseWorkKeywords('Vantage, Launchpad Cohort ,, Potticary')).toEqual([
-      'Vantage',
+    expect(parseWorkKeywords('@abrxr, Launchpad Cohort ,, Potticary')).toEqual([
+      '@abrxr',
       'Launchpad Cohort',
       'Potticary',
     ]);

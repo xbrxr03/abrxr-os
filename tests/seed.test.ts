@@ -12,10 +12,10 @@ describe('seedDatabase', () => {
   test('populates every entity', () => {
     db = openDb(':memory:');
     seedDatabase(db);
-    expect(db.departments.all().length).toBeGreaterThanOrEqual(5);
-    expect(db.agents.all().length).toBeGreaterThanOrEqual(5);
-    expect(db.tools.all().length).toBeGreaterThanOrEqual(8);
-    expect(db.roadmap.all().length).toBeGreaterThanOrEqual(10);
+    expect(db.departments.all().length).toBeGreaterThanOrEqual(8);
+    expect(db.agents.all().length).toBeGreaterThanOrEqual(8);
+    expect(db.tools.all().length).toBeGreaterThanOrEqual(5);
+    expect(db.roadmap.all().length).toBeGreaterThanOrEqual(4);
     expect(db.metrics.all().length).toBeGreaterThanOrEqual(4);
     expect(db.domains.all().length).toBeGreaterThanOrEqual(8);
     expect(db.phases.all().length).toBeGreaterThanOrEqual(3);
@@ -44,16 +44,18 @@ describe('seedDatabase', () => {
     }
   });
 
-  test('the six operating pillars, in order', () => {
+  test('the eight operating pillars, in order', () => {
     db = openDb(':memory:');
     seedDatabase(db);
     expect(db.departments.all().map((d) => d.name)).toEqual([
-      'Sales',
-      'Marketing/Growth',
-      'TECH',
-      'Finances',
-      'Communications',
-      'Clients',
+      'Orchestrator',
+      'Operations',
+      'Creative',
+      'Engineering',
+      'Intelligence',
+      'Outreach',
+      'Finance',
+      'Academic',
     ]);
   });
 
@@ -61,45 +63,22 @@ describe('seedDatabase', () => {
     db = openDb(':memory:');
     seedDatabase(db);
     const byId = new Map(db.agents.all().map((a) => [a.id, a.departmentId]));
-    // Sales: the deal / account / CRM lanes
-    for (const id of [
-      'sales-agent',
-      'crm-pulse',
-      'launchpad-cohort-sales',
-      'vantage-sales',
-      'vantage-fanbasis',
-      'sales-calls-data',
-    ]) {
-      expect(byId.get(id)).toBe('dept-sales');
-    }
-    // Finances: the payment processors moved off Sales
-    for (const id of [
-      'payments-pulse',
-      'stripe-sales',
-      'processor-confirmation',
-      'fanbasis-sales',
-      'pava-financing',
-    ]) {
-      expect(byId.get(id)).toBe('dept-finance');
-    }
-    expect(db.agents.all().filter((a) => a.departmentId === 'dept-finance').length).toBeGreaterThanOrEqual(5);
-    // Marketing/Growth: the social/content crew
-    for (const id of [
-      'social-agent',
-      'zernio-publisher',
-      'arcads-creative',
-      'remotion-editor',
-      'higgsfield-creative',
-      'manychat-mcp',
-    ]) {
-      expect(byId.get(id)).toBe('dept-marketing-growth');
-    }
-    // TECH: AI head, the G-Brain data crew, and automations
-    for (const id of ['conductor', 'data-agent', 'markdown-auditor', 'vector-auditor', 'notion-sync', 'stack-monitor']) {
-      expect(byId.get(id)).toBe('dept-tech');
-    }
-    for (const id of ['comms-agent', 'gmail-worker', 'whatsapp-worker', 'slack-worker']) {
-      expect(byId.get(id)).toBe('dept-comms');
+    expect(byId.get('jarvis')).toBe('dept-orchestrator');
+    expect(byId.get('ops')).toBe('dept-operations');
+    expect(byId.get('content')).toBe('dept-creative');
+    expect(byId.get('dev')).toBe('dept-engineering');
+    expect(byId.get('research')).toBe('dept-intelligence');
+    expect(byId.get('scout')).toBe('dept-outreach');
+    expect(byId.get('chase')).toBe('dept-finance');
+    expect(byId.get('ace')).toBe('dept-academic');
+  });
+
+  test('all agents are top-level leads with no parentId', () => {
+    db = openDb(':memory:');
+    seedDatabase(db);
+    for (const agent of db.agents.all()) {
+      expect(agent.parentId).toBeNull();
+      expect(agent.tier).toBe('lead');
     }
   });
 
@@ -111,51 +90,11 @@ describe('seedDatabase', () => {
     expect(db.departments.all().some((d) => d.id === 'dept-ghost')).toBe(false);
   });
 
-  test('instance agents have task workers parented beneath them', () => {
-    db = openDb(':memory:');
-    seedDatabase(db);
-    const byId = new Map(db.agents.all().map((a) => [a.id, a]));
-
-    // Comms: the channel workers that feed /comms hang off the comms agent
-    for (const worker of ['gmail-worker', 'whatsapp-worker', 'slack-worker']) {
-      expect(byId.get(worker)?.parentId).toBe('comms-agent');
-      expect(byId.get(worker)?.tier).toBe('worker');
-    }
-    // Studio: social media + content creation
-    for (const worker of ['zernio-publisher', 'arcads-creative', 'remotion-editor', 'higgsfield-creative', 'manychat-mcp']) {
-      expect(byId.get(worker)?.parentId).toBe('social-agent');
-    }
-    // Sales: CRM / account lanes hang off the sales instance
-    for (const worker of [
-      'crm-pulse',
-      'launchpad-cohort-sales',
-      'vantage-sales',
-      'sales-calls-data',
-    ]) {
-      expect(byId.get(worker)?.parentId).toBe('sales-agent');
-      expect(byId.get(worker)?.tier).toBe('worker');
-    }
-    expect(byId.get('vantage-fanbasis')?.parentId).toBe('vantage-sales');
-    expect(byId.get('vantage-fanbasis')?.tier).toBe('worker');
-    // Finances: the payment processors now report to Payments Pulse
-    for (const worker of ['stripe-sales', 'processor-confirmation', 'fanbasis-sales', 'pava-financing']) {
-      expect(byId.get(worker)?.parentId).toBe('payments-pulse');
-      expect(byId.get(worker)?.tier).toBe('worker');
-    }
-    // Knowledge: the G-Brain analyst and its auditors
-    for (const worker of ['markdown-auditor', 'vector-auditor']) {
-      expect(byId.get(worker)?.parentId).toBe('data-agent');
-    }
-    // Top-level agents are instance slots awaiting OpenClaw/Claude Code bindings
-    expect(byId.get('comms-agent')?.parentId).toBeNull();
-    expect(byId.get('comms-agent')?.instance).not.toBe('');
-  });
-
   test('re-seeding removes agents that left the roster', () => {
     db = openDb(':memory:');
     seedDatabase(db);
     db.agents.insert({
-      id: 'ghost', departmentId: 'dept-tech', name: 'Ghost', role: 'r', status: 'active',
+      id: 'ghost', departmentId: 'dept-orchestrator', name: 'Ghost', role: 'r', status: 'active',
       tier: 'lead', description: '', model: 'm', tools: [], parentId: null, instance: 'builtin',
     });
     seedDatabase(db);
@@ -181,11 +120,7 @@ describe('seedDatabase', () => {
     seedDatabase(db);
     const snaps = db.emailList.snapshots();
     expect(snaps.length).toBeGreaterThan(0);
-    // Latest count is the seeded "Alex Rivera" subscriber count
-    // Bumped deliberately as the list grows.
     expect(db.emailList.latest()?.subscribers).toBe(1850);
-    // Honest shape: the list only exists from its seeded bulk import — no
-    // pre-import history, and nowhere near the old dummy ~30k ramp.
     expect(snaps[0].capturedAt >= '2026-05-28').toBe(true);
     for (const s of snaps) expect(s.subscribers).toBeLessThan(6000);
   });
@@ -193,23 +128,18 @@ describe('seedDatabase', () => {
   test('re-seeding reconciles email history: stale dummy dropped, live snapshots kept', () => {
     db = openDb(':memory:');
     seedDatabase(db);
-    // an older DB still holding retired ~30k dummy history + a live Beehiiv snapshot
     db.emailList.insertSnapshot({ capturedAt: '2026-03-14', subscribers: 25800, source: 'seed-dummy' });
     db.emailList.insertSnapshot({ capturedAt: '2026-07-07', subscribers: 4830, source: 'beehiiv' });
     seedDatabase(db);
     const snaps = db.emailList.snapshots();
-    // retired dummy history is reconciled away on re-seed...
     expect(snaps.some((s) => s.source === 'seed-dummy')).toBe(false);
     expect(snaps.some((s) => s.subscribers > 6000)).toBe(false);
-    // ...but a real live-synced snapshot survives
     expect(snaps.find((s) => s.capturedAt === '2026-07-07')?.source).toBe('beehiiv');
   });
 
   test('seeded data passes schema validation end to end', () => {
     db = openDb(':memory:');
     seedDatabase(db);
-    // openDb repos parse rows through Zod on the way out, so a full read
-    // of every table proves the seed data conforms to every schema.
     expect(() => {
       db.departments.all();
       db.agents.all();

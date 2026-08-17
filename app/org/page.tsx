@@ -31,7 +31,7 @@ function VentureDots({ agentId }: { agentId: string }) {
   );
 }
 
-/** Small black task pill, FounderOS-board style. */
+/** Small black task pill, @abrxrOS-board style. */
 function AgentPill({ agent, dim = false }: { agent: Agent; dim?: boolean }) {
   return (
     <div
@@ -91,11 +91,11 @@ export default function OrgChartPage({ searchParams }: { searchParams?: { ventur
   const venture = getVenture(searchParams?.venture ?? '');
   const ventureSet = venture ? ventureAgentSet(venture.id) : null;
   const dimFor = (id: string) => (ventureSet ? !ventureSet.has(id) : false);
-  const conductor = agents.find((a) => a.id === 'conductor');
+  const conductor = agents.find((a) => a.id === 'jarvis');
   // Conductor sits in the AI Head slot; the columns are everything else
   const tree = buildHierarchy(
     departments,
-    agents.filter((a) => a.id !== 'conductor'),
+    agents.filter((a) => a.id !== 'jarvis'),
   );
   const agentNames = Object.fromEntries(agents.map((a) => [a.id, a.name]));
   const lastBroadcast = db.broadcasts.recent(1)[0] ?? null;
@@ -106,7 +106,7 @@ export default function OrgChartPage({ searchParams }: { searchParams?: { ventur
         title="Agent Hierarchy"
       />
 
-      {/* Venture switcher: Vantage / Launchpad Cohort — one click swaps which
+      {/* Venture switcher: @abrxr / Launchpad Cohort — one click swaps which
           crew lights up below. All data stays shared. */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Link
@@ -172,7 +172,7 @@ export default function OrgChartPage({ searchParams }: { searchParams?: { ventur
       {/* Operator */}
       <div className="flex flex-col items-center">
         <Users className="h-7 w-7 text-os-text" />
-        <div className="mt-1 text-base font-bold tracking-wide">Alex Rivera</div>
+        <div className="mt-1 text-base font-bold tracking-wide">Abrar Rivera</div>
         <div className="text-[10px] uppercase tracking-[0.3em] text-os-dim">Operator</div>
         <div className="mt-2 h-6 w-px bg-os-border-bright" />
         <div className="text-[10px] uppercase tracking-[0.2em] text-os-muted">Conductor (Super Agent)</div>

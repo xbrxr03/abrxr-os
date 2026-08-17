@@ -47,7 +47,7 @@ export type TreeLayoutResult = {
 // a real trunk up to the department, then task limbs, the worker band directly
 // above them, and the tool canopy along the top. The team→task hop gets the
 // biggest rise so the widest fan (tasks) has room under the ≤45° cap.
-const DEPTH_FRAC = [0.86, 0.76, 0.5, 0.28, 0.09]; // 0 self · 1 team · 2 tasks · 3 workers · 4 tools — sized for the SETTLED physics (the node column pushes self ~16u below target), so the memory core at the trunk base keeps clear of the bottom edge even after equilibrium
+const DEPTH_FRAC = [0.86, 0.76, 0.46, 0.18]; // 0 vault · 1 team · 2 agents · 3 services — sized for the SETTLED physics
 
 // fan tasks out to the full 45° cone so they're well-spread and readable
 const CONE = 1.0;
@@ -119,13 +119,11 @@ export type RestLayoutInput = {
 
 export type RestLayoutResult = { positions: Map<string, Pt> };
 
-// Ring radii as fractions of the smaller canvas dimension. Five rings now —
-// the SOP-task ring slots between the teams and the workers — spaced so the
-// outer (tool) ring keeps label headroom on an 880×600 canvas. Scaling by the
-// smaller dimension keeps every ring on-canvas on any aspect ratio.
-const RING_FRAC = [0, 90 / 600, 146 / 600, 198 / 600, 248 / 600];
+// Ring radii as fractions of the smaller canvas dimension. Four rings:
+// vault (0), teams (1), agents (2), services (3) — no more SOP-task ring.
+const RING_FRAC = [0, 85 / 600, 170 / 600, 250 / 600];
 
-/** Responsive ring radii [self, team, task, worker, tool] for a given canvas size. */
+/** Responsive ring radii [vault, team, agent, service] for a given canvas size. */
 export function responsiveRingR(width: number, height: number): number[] {
   const m = Math.max(1, Math.min(width, height));
   return RING_FRAC.map((f) => round2(f * m));
@@ -175,9 +173,9 @@ export function radialRestLayout(input: RestLayoutInput): RestLayoutResult {
         positions.set(id, polar(r, center + t * half));
       });
     };
-    ring(p.taskIds, ringR[2]);
-    ring(p.workerIds, ringR[3]);
-    ring(p.toolIds, ringR[4]);
+    ring(p.taskIds, ringR[2] ?? ringR[2]);  // tasks now empty
+    ring(p.workerIds, ringR[2]);              // agents on ring 2
+    ring(p.toolIds, ringR[3]);               // services on ring 3
   });
 
   return { positions };
@@ -194,43 +192,27 @@ export function treeLayout(input: TreeLayoutInput): TreeLayoutResult {
   const branches: TreeBranch[] = [];
   const extraLinks: { source: string; target: string }[] = [];
 
-  // trunk — self at the base, the department just above it, both centered
+  // trunk — vault at the base, the department just above it, both centered
   positions.set(selfId, { x: cx, y: yOf(0), depth: 0 });
   positions.set(teamId, { x: cx, y: yOf(1), depth: 1 });
   branches.push({ source: selfId, target: teamId, depth: 1 });
 
-  // task limbs — fan above the department; the cone is capped by the rise so
-  // the ≤45° lean always holds against this band's actual height gap.
+  // agents — fan above the department in a clean band
   const teamY = yOf(1);
-  const taskY = yOf(2);
-  const workerY = yOf(3);
-  const n = taskIds.length;
-  const taskX = new Map<string, number>();
-  taskIds.forEach((id, i) => {
-    const dy = teamY - taskY; // > 0
-    const half = Math.min(W / 2 - margin, dy * CONE);
+  const agentY = yOf(2);
+  const workerIds = Object.keys(toolsByWorker);
+  const n = workerIds.length;
+  const workerX = new Map<string, number>();
+  const half = Math.min(W / 2 - margin, (teamY - agentY) * CONE);
+  workerIds.forEach((id, i) => {
     const t = n <= 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 … 1
     const x = clampX(cx + t * half);
-    taskX.set(id, x);
-    positions.set(id, { x, y: taskY, depth: 2 });
+    workerX.set(id, x);
+    positions.set(id, { x, y: agentY, depth: 2 });
     branches.push({ source: teamId, target: id, depth: 2 });
   });
 
-  // workers — monogamous, so each sits DIRECTLY above its one task: a clean
-  // vertical hop that keeps the task→worker pairing readable at a glance.
-  const workerX = new Map<string, number>();
-  const workerIds: string[] = [];
-  for (const taskId of taskIds) {
-    const w = workerByTask[taskId];
-    if (!w) continue;
-    const x = taskX.get(taskId) ?? cx;
-    workerX.set(w, x);
-    workerIds.push(w);
-    positions.set(w, { x, y: workerY, depth: 3 });
-    branches.push({ source: taskId, target: w, depth: 3 });
-  }
-
-  // assign each unique tool a primary owner (first worker, in order, that uses it)
+  // assign each unique service a primary owner (first worker that has it)
   const owner = new Map<string, string>();
   const usersOf = new Map<string, string[]>();
   for (const id of workerIds) {
@@ -241,22 +223,19 @@ export function treeLayout(input: TreeLayoutInput): TreeLayoutResult {
     }
   }
 
-  // canopy — ONE centralized row across the top: every unique tool, ordered
-  // by its owner's x (then name) to minimize crossings, spread symmetrically
-  // about the trunk axis. Branches still run owner → tool, so shared tooling
-  // reads as lines converging on the shared shelf.
-  const toolBandY = yOf(4);
-  const toolIds = [...owner.keys()].sort((a, b) => {
+  // service canopy — ONE centralized row across the top
+  const serviceBandY = yOf(3);
+  const serviceIds = [...owner.keys()].sort((a, b) => {
     const ax = workerX.get(owner.get(a)!) ?? cx;
     const bx = workerX.get(owner.get(b)!) ?? cx;
     return ax - bx || a.localeCompare(b);
   });
-  const k = toolIds.length;
+  const k = serviceIds.length;
   const spacing = k <= 1 ? 0 : Math.min(TOOL_SPACING, (W - 2 * margin) / (k - 1));
-  toolIds.forEach((tool, i) => {
+  serviceIds.forEach((tool, i) => {
     const x = clampX(cx + (i - (k - 1) / 2) * spacing);
-    positions.set(tool, { x: round2(x), y: toolBandY, depth: 4 });
-    branches.push({ source: owner.get(tool)!, target: tool, depth: 4 });
+    positions.set(tool, { x: round2(x), y: serviceBandY, depth: 3 });
+    branches.push({ source: owner.get(tool)!, target: tool, depth: 3 });
   });
 
   // shared tools — the non-owner users connect with a fainter vine
@@ -271,7 +250,7 @@ export function treeLayout(input: TreeLayoutInput): TreeLayoutResult {
 export type FocusWheel = { hub: Pt; scale: number; stage: number; squeeze: number };
 
 /**
- * The wheel you turn INTO (Alex, 2026-07-12): while a pillar is focused the
+ * The wheel you turn INTO (Abrar, 2026-07-12): while a pillar is focused the
  * background wheel is not a diagram floating mid-canvas — it becomes a huge
  * apparatus whose hub sinks BELOW the bottom edge, enlarged so its pillar ring
  * passes exactly through the focused tree's team band. The focused sector
@@ -283,7 +262,7 @@ export type FocusWheel = { hub: Pt; scale: number; stage: number; squeeze: numbe
  * rigid wheel the neighbors would hang ~60° down the rim (below the canvas),
  * so a step read as "rising from the bottom". Squeezed, the neighbors hold at
  * the canvas SIDES and a turn sweeps laterally along the top arc — the motion
- * Alex asked for: from left and right, not from below.
+ * Abrar asked for: from left and right, not from below.
  */
 export function focusWheel(width: number, height: number, ringR: number[]): FocusWheel {
   const hub = { x: width / 2, y: height * 1.3 };
@@ -322,7 +301,7 @@ export function cyclicDeltaF(from: number, to: number, n: number): number {
 }
 
 /**
- * The visible top of the wheel (Alex, 2026-07-12): pillars ride the RIM of
+ * The visible top of the wheel (Abrar, 2026-07-12): pillars ride the RIM of
  * a huge wheel whose apex is the stage (the focused tree's team band). Offset
  * is in sectors — 0 at the apex, ±1 at the canvas edges a touch below it,
  * beyond that the rim has left the canvas. Feeding a smoothly-eased float

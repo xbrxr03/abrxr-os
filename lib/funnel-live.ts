@@ -1,11 +1,11 @@
 /**
- * Live funnel provider — Alex's real Attio pipeline mapped into the same
+ * Live funnel provider — Abrar's real Attio pipeline mapped into the same
  * FunnelJourney shape the seeded funnel uses, so /funnel swaps sources at the
  * repo level exactly as designed. Honest by construction: returns null when
  * the key is missing or Attio is unreachable (the page falls back to seed and
  * says so), Closed Lost is excluded but counted, unknown stages are skipped.
  *
- * ICP fit is a transparent heuristic over the qualification fields Alex
+ * ICP fit is a transparent heuristic over the qualification fields Abrar
  * actually fills in Attio (budget / pain points / timeline / description /
  * deal value) — it drives node size AND how tightly a lead orbits its hub.
  * Swap it for a real ICP model whenever he defines one.
@@ -52,7 +52,7 @@ export type AttioContacts = {
   companies: Map<string, string>;
 };
 
-/** Alex's 10 Attio stages → the 5 canonical hubs. Closed Lost leaves the funnel. */
+/** Abrar's 10 Attio stages → the 5 canonical hubs. Closed Lost leaves the funnel. */
 export const ATTIO_STAGE_MAP: Record<string, FunnelStage> = {
   'New Lead': 'first_touch',
   Contacted: 'engaged',
@@ -67,7 +67,7 @@ export const ATTIO_STAGE_MAP: Record<string, FunnelStage> = {
 
 /**
  * Venture heuristic for live deals (they carry no venture attribute yet):
- * company-flavored names read as Vantage client builds, bare person names as
+ * company-flavored names read as @abrxr client builds, bare person names as
  * Launchpad Cohort mentorship leads. Legible and wrong-at-the-edges by
  * design — add a venture attribute in Attio for the exact split.
  */
@@ -80,7 +80,7 @@ export function classifyVenture(dealName: string): 'vantage' | 'launchpad-cohort
 
 /**
  * Likelihood-to-buy relative to ICP, 20–100. Deliberately simple and legible:
- * each qualification field Alex filled is evidence of fit.
+ * each qualification field Abrar filled is evidence of fit.
  */
 export function icpScore(deal: AttioDeal): number {
   const has = (arr?: unknown[]) => Array.isArray(arr) && arr.length > 0;

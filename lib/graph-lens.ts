@@ -1,5 +1,5 @@
 /**
- * Lenses over the operating knowledge graph (Alex, 2026-07-12): slice the
+ * Lenses over the operating knowledge graph (Abrar, 2026-07-12): slice the
  * same 114 nodes three ways — by ENTITY TYPE, by BUSINESS FUNCTION (core vs
  * enabling, plus his two venture teams), and by ACTION (what a thing is
  * actually used for). Picking a lens lights the matching nodes and dims the
@@ -33,7 +33,7 @@ export const ENTITY_LENSES: Lens[] = [
 export const FUNCTION_LENSES: Lens[] = [
   { id: 'fn-core', group: 'function', label: 'Core' },
   { id: 'fn-enabling', group: 'function', label: 'Enabling' },
-  { id: 'fn-vantage', group: 'function', label: 'Vantage team' },
+  { id: 'fn-vantage', group: 'function', label: '@abrxr team' },
   { id: 'fn-launchpad-cohort', group: 'function', label: 'Launchpad Cohort team' },
 ];
 
