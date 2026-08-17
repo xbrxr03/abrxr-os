@@ -195,6 +195,7 @@ export function buildKnowledgeGraph(
         label: name,
         ring: RING['action-item'],
         parentAction: skillsId,
+        actionKind: 'skills',
       });
       edges.push({ source: skillsId, target: itemId, kind: 'has' });
     }
@@ -209,6 +210,7 @@ export function buildKnowledgeGraph(
         label: name,
         ring: RING['action-item'],
         parentAction: cronsId,
+        actionKind: 'crons',
       });
       edges.push({ source: cronsId, target: itemId, kind: 'runs' });
     }
@@ -223,6 +225,7 @@ export function buildKnowledgeGraph(
         label: name,
         ring: RING['action-item'],
         parentAction: servicesId,
+        actionKind: 'services',
       });
       edges.push({ source: servicesId, target: itemId, kind: 'has' });
     }

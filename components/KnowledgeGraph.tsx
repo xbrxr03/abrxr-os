@@ -54,6 +54,14 @@ const CAT: Record<KGNodeKind, { color: string; Icon: LucideIcon; label: string; 
   'action-item': { color: 'var(--brain-3)', Icon: Sparkles, label: 'Action items', r: 5 },
 };
 
+// Distinct colors per action category (overrides CAT color when actionKind is set)
+const ACTION_COLORS: Record<string, string> = {
+  overview: '#6ee7b7', // emerald green
+  skills: '#c4b5fd', // violet
+  crons: '#fbbf24', // amber
+  services: '#60a5fa', // blue
+};
+
 // Everything reads bright at rest
 const TIER_OPACITY: Record<KGNodeKind, number> = {
   vault: 1,
@@ -67,7 +75,23 @@ const TIER_OPACITY: Record<KGNodeKind, number> = {
 // legend + hit-test order: the chain as it reads outward from the vault
 const LEGEND_KINDS: KGNodeKind[] = ['vault', 'team', 'employee', 'person', 'action'];
 
-const nodeColor = (n: KGNode) => n.color ?? CAT[n.kind].color;
+const nodeColor = (n: KGNode) => {
+  if (n.kind === 'action' && n.actionKind) return ACTION_COLORS[n.actionKind] ?? CAT[n.kind].color;
+  if (n.kind === 'action-item' && n.actionKind) return ACTION_COLORS[n.actionKind] ?? CAT[n.kind].color;
+  return n.color ?? CAT[n.kind].color;
+};
+
+// Distinct icons per action category
+const ACTION_ICON: Record<string, LucideIcon> = {
+  overview: Eye,
+  skills: Sparkles,
+  crons: Clock,
+  services: Plug,
+};
+const actionIcon = (n: KGNode): LucideIcon => {
+  if (n.kind === 'action' && n.actionKind) return ACTION_ICON[n.actionKind] ?? Sparkles;
+  return CAT[n.kind].Icon;
+};
 
 // Each segment of the chain gets its own visible colour: Abrar → department
 // (white) → SOP tasks (muted) → the worker who does the job (accent) → tools
@@ -1739,8 +1763,8 @@ export function KnowledgeGraph({
           const inFocus = focusSet?.has(n.id) ?? false;
           const selected = selectedAgentId === n.id || selectedToolId === n.id || selectedTaskId === n.id || selectedHumanId === n.id;
           const showLabel = n.kind === 'vault' || n.kind === 'team' || inFocus || (hoverId ? (lit?.has(n.id) ?? false) : false);
-          const Icon = cat.Icon;
-          // tier radius + a connection-count bump for workers and tools, so
+          const Icon = actionIcon(n);
+          // tier radius + a connection-count bump for workers, so
           // heavily-wired nodes read heavier at a glance
           const degree = (adjacency.get(n.id)?.size ?? 1) - 1;
           const r = cat.r + (isWorker(n.kind) ? Math.min(2.5, degree * 0.3) : 0);
