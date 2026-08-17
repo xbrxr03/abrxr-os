@@ -47,17 +47,16 @@ export type NeuralLayout = {
 };
 
 const LAYER_OF_KIND: Record<KGNodeKind, number | null> = {
-  tool: 0,
-  service: 0,
+  'action-item': 0,
+  action: 0,
   employee: 1,
   person: 1,
   team: 2,
   vault: 3,
-  task: null,
 };
 
 const LAYER_META: { kind: NeuralLayerKind; name: string }[] = [
-  { kind: 'tool', name: 'INPUT · SERVICES' },
+  { kind: 'tool', name: 'INPUT · ACTIONS' },
   { kind: 'worker', name: 'HL 1 · WORKERS' },
   { kind: 'team', name: 'HL 2 · PILLARS' },
   { kind: 'vault', name: 'OUTPUT · KNOWLEDGE VAULT' },

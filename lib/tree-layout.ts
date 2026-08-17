@@ -119,11 +119,12 @@ export type RestLayoutInput = {
 
 export type RestLayoutResult = { positions: Map<string, Pt> };
 
-// Ring radii as fractions of the smaller canvas dimension. Four rings:
-// vault (0), teams (1), agents (2), services (3) — no more SOP-task ring.
-const RING_FRAC = [0, 85 / 600, 170 / 600, 250 / 600];
+// Ring radii as fractions of the smaller canvas dimension. Four main rings:
+// vault (0), teams (1), agents (2), actions (3).
+// Action-items expand further out when drilled into.
+const RING_FRAC = [0, 65 / 600, 145 / 600, 230 / 600];
 
-/** Responsive ring radii [vault, team, agent, service] for a given canvas size. */
+/** Responsive ring radii [vault, team, agent, action] for a given canvas size. */
 export function responsiveRingR(width: number, height: number): number[] {
   const m = Math.max(1, Math.min(width, height));
   return RING_FRAC.map((f) => round2(f * m));

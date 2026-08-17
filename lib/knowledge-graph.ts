@@ -1,31 +1,39 @@
-import type { Agent, Department, Person, SopTask } from '@/lib/schemas';
+/**
+ * Knowledge graph builder for the @abrxr OS brain view.
+ *
+ * Ring structure:
+ *   0 — Knowledge Vault (center, dot cluster)
+ *   1 — Department pillars (close to vault)
+ *   2 — Agent nodes (with SOP subtitles)
+ *   3 — Action categories per agent (Overview, Skills, Crons, Services)
+ *       Only visible when an agent is selected/focused
+ *   4 — Expanded list items (only visible when an action category is drilled into)
+ */
 import { lifeAreaForDepartment } from '@/lib/life-map';
 
-/**
- * The operating-knowledge graph that powers the /brain force graph.
- *
- * Center: Knowledge Vault — the shared brain-store every agent
- * reads from and writes to. Around it:
- *   ring 1 — department pillars (colored by life-area)
- *   ring 2 — agents (JARVIS included, lead badge)
- *   ring 3 — service nodes (crons, skills, connections per agent)
- *
- * SOP task titles become subtitles on each agent node — no separate
- * ring for tasks. Cleaner graph, same information.
- */
-export type KGNodeKind = 'vault' | 'team' | 'task' | 'employee' | 'person' | 'service' | 'tool';
+export const VAULT_ID = 'self';
+
+export type KGNodeKind = 'vault' | 'team' | 'employee' | 'person' | 'action' | 'action-item';
+export type KGEdgeKind = 'pillar' | 'member' | 'reads' | 'writes' | 'runs' | 'has';
 
 export type KGNode = {
   id: string;
   kind: KGNodeKind;
   label: string;
-  sub?: string;
   ring: number;
+  /** SOP task subtitle for agent nodes */
+  sub?: string;
+  /** Tier badge — 'lead' for JARVIS */
+  tier?: 'lead';
+  /** Color override from department life-area */
   color?: string;
-  tier?: string;
+  /** For action nodes: which category (overview/skills/crons/services) */
+  actionKind?: 'overview' | 'skills' | 'crons' | 'services';
+  /** For action-item nodes: the parent action node id */
+  parentAction?: string;
+  /** For action-item nodes: short detail text */
+  detail?: string;
 };
-
-export type KGEdgeKind = 'reads' | 'writes' | 'pillar' | 'member' | 'runs' | 'has';
 
 export type KGEdge = {
   source: string;
@@ -33,69 +41,68 @@ export type KGEdge = {
   kind: KGEdgeKind;
 };
 
-export type KnowledgeGraph = { nodes: KGNode[]; edges: KGEdge[] };
+export type KnowledgeGraph = {
+  nodes: KGNode[];
+  edges: KGEdge[];
+};
 
-const RING: Record<KGNodeKind, number> = { vault: 0, team: 1, task: 2, employee: 2, person: 2, service: 3, tool: 3 };
+const RING: Record<string, number> = {
+  vault: 0,
+  team: 1,
+  employee: 2,
+  person: 2,
+  action: 3,
+  'action-item': 4,
+};
 
-export const VAULT_ID = 'vault';
+// ── Directory groups for the side panel ──
 
-/** Rank a department id for graph display order. */
-export function graphDeptRank(deptId: string): number {
-  const order = ['dept-orchestrator', 'dept-operations', 'dept-creative', 'dept-engineering', 'dept-intelligence', 'dept-outreach', 'dept-finance', 'dept-academic'];
-  const i = order.indexOf(deptId);
-  return i < 0 ? order.length + 1 : i;
+export type DirectoryGroup = {
+  kind: 'employee' | 'person';
+  title: string;
+  rows: { id: string; label: string; sub?: string }[];
+};
+
+export function graphDeptRank(): Map<string, number> {
+  const m = new Map<string, number>();
+  const depts = ['orchestrator', 'operations', 'creative', 'engineering', 'intelligence', 'outreach', 'finance', 'academic'];
+  depts.forEach((d, i) => m.set(d, i));
+  return m;
 }
-export function orderGraphDepartments<T>(items: T[], deptIdOf: (item: T) => string): T[] {
-  return [...items].sort((a, b) => graphDeptRank(deptIdOf(a)) - graphDeptRank(deptIdOf(b)));
+
+export function toolSlugOf(id: string): string {
+  const parts = id.split(':');
+  return parts.length >= 2 ? parts.slice(2).join(':') : id;
 }
 
-/** Graph node id for a task's worker. */
-export function workerNodeId(kind: SopTask['assigneeKind'], assigneeId: string): string {
-  return kind === 'agent' ? `emp:${assigneeId}` : `person:${assigneeId}`;
+export function workerNodeId(agentId: string): string {
+  return `emp:${agentId}`;
 }
 
-/** Tool node id → tool slug. (Unused now but kept for type compat.) */
-export function toolSlugOf(nodeId: string): string {
-  return nodeId.replace(/^tool:/, '').split('@')[0];
-}
-
-export type DirectoryRow = { id: string; label: string; sub: string };
-export type DirectoryGroup = { kind: 'employee' | 'person'; title: string; rows: DirectoryRow[] };
-
-/**
- * The scrollable everything-index for the graph sidebar.
- */
-export function graphDirectory(
-  agents: Agent[],
-  departments: Department[],
-  people: Person[],
-  _tasks: SopTask[],
-  _graph: KnowledgeGraph,
+export function buildDirectoryGroups(
+  agents: { id: string; name: string; departmentId: string; tier?: string }[],
+  people: { id: string; name: string; departmentId: string }[] = [],
 ): DirectoryGroup[] {
-  const deptName = new Map(departments.map((d) => [d.id, d.name]));
-  const byLabel = (a: DirectoryRow, b: DirectoryRow) => a.label.localeCompare(b.label);
-
+  const deptName = new Map(agents.map((a) => [a.departmentId, a.departmentId]));
   return [
     {
       kind: 'employee',
-      title: 'AI agents',
-      rows: agents
-        .map((a) => ({ id: `emp:${a.id}`, label: a.name, sub: deptName.get(a.departmentId) ?? a.departmentId }))
-        .sort(byLabel),
+      title: 'Agents',
+      rows: agents.map((a) => ({ id: `emp:${a.id}`, label: a.name, sub: a.tier === 'lead' ? 'lead' : undefined })).sort((a, b) => a.label.localeCompare(b.label)),
     },
     {
       kind: 'person',
       title: 'Humans',
-      rows: people.map((p) => ({ id: `person:${p.id}`, label: p.name, sub: deptName.get(p.departmentId) ?? p.departmentId })).sort(byLabel),
+      rows: people.map((p) => ({ id: `person:${p.id}`, label: p.name, sub: deptName.get(p.departmentId) ?? p.departmentId })).sort((a, b) => a.label.localeCompare(b.label)),
     },
   ];
 }
 
 export function buildKnowledgeGraph(
-  agents: Agent[],
-  departments: Department[],
-  people: Person[] = [],
-  tasks: SopTask[] = [],
+  agents: { id: string; name: string; departmentId: string; tier?: string }[],
+  departments: { id: string; name: string }[],
+  people: { id: string; name: string; departmentId: string }[] = [],
+  tasks: { id: string; title: string; assigneeId: string; assigneeKind: string }[] = [],
   /** Per-agent runtime services: cron names, skills, connections. */
   agentServices: Record<string, { crons: string[]; skills: string[]; connections: string[] }> = {},
 ): KnowledgeGraph {
@@ -143,24 +150,90 @@ export function buildKnowledgeGraph(
     }
   }
 
-  // ── Ring 3: Service nodes — each agent's crons, skills, connections ──
+  // ── Ring 3: Action categories per agent ──
+  // 4 action nodes per agent: Overview, Skills, Crons, Services
+  // These are shown when the agent is focused/selected
+  const ACTION_CATEGORIES: { kind: 'overview' | 'skills' | 'crons' | 'services'; label: string }[] = [
+    { kind: 'overview', label: 'Overview' },
+    { kind: 'skills', label: 'Skills' },
+    { kind: 'crons', label: 'Crons' },
+    { kind: 'services', label: 'Services' },
+  ];
+
+  for (const a of agents) {
+    const empId = `emp:${a.id}`;
+    for (const cat of ACTION_CATEGORIES) {
+      const actionId = `action:${cat.kind}:${a.id}`;
+      nodes.push({
+        id: actionId,
+        kind: 'action',
+        label: cat.label,
+        ring: RING.action,
+        actionKind: cat.kind,
+      });
+      edges.push({ source: empId, target: actionId, kind: 'has' });
+    }
+  }
+
+  // ── Ring 4: Action items (expanded lists per action category) ──
   for (const a of agents) {
     const svc = agentServices[a.id];
     if (!svc) continue;
-    const empId = `emp:${a.id}`;
-    for (const name of svc.crons) {
-      nodes.push({ id: `svc:cron:${a.id}:${name}`, kind: 'service', label: name, ring: RING.service });
-      edges.push({ source: empId, target: `svc:cron:${a.id}:${name}`, kind: 'runs' });
-    }
+
+    // Overview items: task checklist (wired later)
+    // For now, just a placeholder count
+    const overviewId = `action:overview:${a.id}`;
+    // We don't add individual overview items yet — that comes with task data
+
+    // Skills items
+    const skillsId = `action:skills:${a.id}`;
     for (const name of svc.skills) {
-      nodes.push({ id: `svc:skill:${a.id}:${name}`, kind: 'service', label: name, ring: RING.service });
-      edges.push({ source: empId, target: `svc:skill:${a.id}:${name}`, kind: 'has' });
+      const itemId = `item:skill:${a.id}:${name}`;
+      nodes.push({
+        id: itemId,
+        kind: 'action-item',
+        label: name,
+        ring: RING['action-item'],
+        parentAction: skillsId,
+      });
+      edges.push({ source: skillsId, target: itemId, kind: 'has' });
     }
+
+    // Crons items
+    const cronsId = `action:crons:${a.id}`;
+    for (const name of svc.crons) {
+      const itemId = `item:cron:${a.id}:${name}`;
+      nodes.push({
+        id: itemId,
+        kind: 'action-item',
+        label: name,
+        ring: RING['action-item'],
+        parentAction: cronsId,
+      });
+      edges.push({ source: cronsId, target: itemId, kind: 'runs' });
+    }
+
+    // Services items
+    const servicesId = `action:services:${a.id}`;
     for (const name of svc.connections) {
-      nodes.push({ id: `svc:conn:${a.id}:${name}`, kind: 'service', label: name, ring: RING.service });
-      edges.push({ source: empId, target: `svc:conn:${a.id}:${name}`, kind: 'has' });
+      const itemId = `item:service:${a.id}:${name}`;
+      nodes.push({
+        id: itemId,
+        kind: 'action-item',
+        label: name,
+        ring: RING['action-item'],
+        parentAction: servicesId,
+      });
+      edges.push({ source: servicesId, target: itemId, kind: 'has' });
     }
   }
 
   return { nodes, edges };
 }
+export function orderGraphDepartments<T>(items: T[], deptIdOf: (item: T) => string): T[] {
+  const rank = graphDeptRank();
+  return [...items].sort((a, b) => (rank.get(deptIdOf(a)) ?? 0) - (rank.get(deptIdOf(b)) ?? 0));
+}
+
+/** Alias for buildDirectoryGroups — the graph component imports this name. */
+export const graphDirectory = buildDirectoryGroups;

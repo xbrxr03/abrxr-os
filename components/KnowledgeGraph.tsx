@@ -11,19 +11,19 @@ import {
   forceY,
   type Simulation,
 } from 'd3-force';
-import { ArrowLeft, Brain, ChevronLeft, ChevronRight, ClipboardList, Maximize2, Sparkles, User, UserRound, Users, Wrench, X, type LucideIcon } from 'lucide-react';
-import { graphDirectory, orderGraphDepartments, VAULT_ID, toolSlugOf, workerNodeId, type DirectoryGroup, type KGNode, type KGNodeKind, type KnowledgeGraph as KGData } from '@/lib/knowledge-graph';
+import { ArrowLeft, Brain, ChevronLeft, ChevronRight, Clock, Eye, Maximize2, Plug, Sparkles, User, UserRound, Users, X, type LucideIcon } from 'lucide-react';
+import { buildDirectoryGroups, orderGraphDepartments, VAULT_ID, workerNodeId, type DirectoryGroup, type KGNode, type KGNodeKind, type KnowledgeGraph as KGData } from '@/lib/knowledge-graph';
 import { ACTION_LENSES, ENTITY_LENSES, FUNCTION_LENSES, lensNodeSet, type Lens } from '@/lib/graph-lens';
 import { GraphDirectory } from '@/components/GraphDirectory';
 import { branchPath, branchWidth, cyclicDeltaF, edgeArc, focusWheel, radialRestLayout, responsiveRingR, rotateAbout, shortestAngleDelta, treeLayout, wheelPoint, wheelStageGeom, wheelStageSpot, type RestLayoutResult, type TreeLayoutResult, type TreeNodePos } from '@/lib/tree-layout';
 import { rafThrottle } from '@/lib/raf-throttle';
-import { buildToolWiki, prettifySlug } from '@/lib/agent-wiki';
+
 import { cameraRect, lerpRect, memoryNodePos, pickRestTier, R_CORE, type MemoryGraph, type Rect } from '@/lib/memory-core';
 import { searchMemoryNotes } from '@/lib/memory-search';
 import { headForDepartment } from '@/lib/personnel';
 import type { Agent, AgentRun, Department, Person, SopTask } from '@/lib/schemas';
 import {
-  AgentHarnessCard, GraphHumanDetailCard, MemoryNoteCard, ToolDetailCard,
+  AgentHarnessCard, GraphHumanDetailCard, MemoryNoteCard,
   type AgentLite, type ClientLite, type DeptLite, type ToolLite,
 } from '@/components/KnowledgeDetail';
 import { KnowledgeGraphFullscreen } from '@/components/KnowledgeGraphFullscreen';
@@ -48,27 +48,24 @@ const RIM_DELTA_DEG = (WHEEL_GEOM.delta * 180) / Math.PI;
 const CAT: Record<KGNodeKind, { color: string; Icon: LucideIcon; label: string; r: number }> = {
   vault: { color: 'var(--brain-1)', Icon: Brain, label: 'Knowledge Vault', r: 22 },
   team: { color: 'var(--brain-1)', Icon: Users, label: 'Pillars', r: 15 },
-  task: { color: 'var(--muted)', Icon: ClipboardList, label: 'SOP tasks', r: 7 },
   person: { color: 'var(--warn)', Icon: UserRound, label: 'Humans', r: 10 },
   employee: { color: 'var(--accent)', Icon: User, label: 'AI agents', r: 10 },
-  tool: { color: 'var(--kg-tool)', Icon: Wrench, label: 'Tools', r: 7.5 },
-  service: { color: 'var(--brain-3)', Icon: Sparkles, label: 'Services', r: 6 },
+  action: { color: 'var(--brain-3)', Icon: Sparkles, label: 'Actions', r: 8 },
+  'action-item': { color: 'var(--brain-3)', Icon: Sparkles, label: 'Action items', r: 5 },
 };
 
-// Everything reads bright at rest (Abrar, 2026-07-12: "keep it all lit up"
-// — the old tier dimming made tools/tasks look dark from the top view).
+// Everything reads bright at rest
 const TIER_OPACITY: Record<KGNodeKind, number> = {
   vault: 1,
   team: 1,
   person: 0.98,
   employee: 0.98,
-  task: 0.94,
-  tool: 0.94,
-  service: 0.92,
+  action: 0.94,
+  'action-item': 0.88,
 };
 
-// legend + hit-test order: the chain as it reads outward from JARVIS
-const LEGEND_KINDS: KGNodeKind[] = ['vault', 'team', 'employee', 'person', 'service'];
+// legend + hit-test order: the chain as it reads outward from the vault
+const LEGEND_KINDS: KGNodeKind[] = ['vault', 'team', 'employee', 'person', 'action'];
 
 const nodeColor = (n: KGNode) => n.color ?? CAT[n.kind].color;
 
@@ -286,8 +283,8 @@ export function KnowledgeGraph({
     if (!n) return null;
     if (n.kind === 'team') return n.id;
     if (isWorker(n.kind)) return teamOfWorker.get(n.id) ?? null;
-    if (n.kind === 'service') {
-      // Service nodes inherit their agent's team: svc:cron:agentId:... → emp:agentId
+    if (n.kind === 'action' || n.kind === 'action-item') {
+      // Action nodes inherit their agent's team: action:overview:agentId → emp:agentId
       const agentId = n.id.split(':')[2];
       const empId = `emp:${agentId}`;
       const empNode = byId.get(empId);
@@ -374,18 +371,19 @@ export function KnowledgeGraph({
       graph.nodes.filter((n) => n.kind === 'team'),
       (t) => t.id.replace('team:', ''),
     );
-    const toolsByPillar = new Map<string, string[]>();
+    const actionsByPillar = new Map<string, string[]>();
     for (const n of graph.nodes) {
-      if (n.kind !== 'service' && n.kind !== 'tool') continue;
-      const empId = n.kind === 'service' ? `emp:${n.id.split(':')[2]}` : null;
-      const team = empId ? teamOfWorker.get(empId) ?? null : null;
-      if (team) (toolsByPillar.get(team) ?? toolsByPillar.set(team, []).get(team)!).push(n.id);
+      if (n.kind !== 'action' && n.kind !== 'action-item') continue;
+      const agentId = n.id.split(':')[2];
+      const empId = `emp:${agentId}`;
+      const team = teamOfWorker.get(empId) ?? null;
+      if (team) (actionsByPillar.get(team) ?? actionsByPillar.set(team, []).get(team)!).push(n.id);
     }
     const pillars = teams.map((t) => ({
       teamId: t.id,
       taskIds: [],
       workerIds: workersOfTeam.get(t.id) ?? [],
-      toolIds: toolsByPillar.get(t.id) ?? [],
+      toolIds: actionsByPillar.get(t.id) ?? [],
     }));
     return radialRestLayout({ selfId: VAULT_ID, pillars, ringR: RING_R, cx: CX, cy: CY });
   }, [graph, workersOfTeam, teamOfWorker]);
@@ -1228,19 +1226,8 @@ export function KnowledgeGraph({
     const team = teamOfWorker.get(selectedAgentId);
     return team ? headForDepartment(team.replace('team:', ''))?.name ?? null : null;
   })();
-  const toolWiki = selectedToolId
-    ? buildToolWiki(
-        toolSlugOf(selectedToolId),
-        [],
-      )
-    : null;
-
-  // tool chips (slug/name/mcp) for the SOP + human cards
-  const toolChips = (workerId: string | null) =>
-    (workerId ? toolsOfWorker.get(workerId) ?? [] : []).map((t) => {
-      const slug = toolSlugOf(t);
-      return { slug, name: prettifySlug(slug), mcp: buildToolWiki(slug).mcp };
-    });
+  // Action detail for the selected action node
+  const selectedActionNode = selectedToolId ? graph.nodes.find((n) => n.id === selectedToolId) : null;
 
   const selectedHuman = selectedHumanId ? personById.get(selectedHumanId) : null;
 
@@ -1336,28 +1323,17 @@ export function KnowledgeGraph({
     clearDetail();
     setSelectedTaskId(id);
   };
-  const selectTool = (id: string) => {
+  const selectAction = (id: string) => {
     setFocusId((f) => teamForFocus(id) ?? f);
     clearDetail();
     setSelectedToolId(id);
-  };
-  // shared tools exist as one copy per department — resolve a slug to the
-  // copy inside the focused pillar when there is one, else any copy
-  const selectToolSlug = (slug: string) => {
-    const dept = focusTeamId?.replace('team:', '');
-    const local = dept ? `tool:${slug}@${dept}` : null;
-    const target =
-      (local && byId.has(local) && local) ||
-      (byId.has(`tool:${slug}`) && `tool:${slug}`) ||
-      graph.nodes.find((n) => n.kind === 'tool' && toolSlugOf(n.id) === slug)?.id;
-    if (target) selectTool(target);
   };
 
   // the everything-index: every agent, human, SOP and tool, grouped and
   // alphabetized. Click = jump the graph to that node; hover = pre-light it.
   const directory = useMemo(
-    () => graphDirectory(agents, departments, people, tasks, graph),
-    [agents, departments, people, tasks, graph],
+    () => buildDirectoryGroups(agents, people),
+    [agents, people],
   );
   const pickFromDirectory = (kind: DirectoryGroup['kind'], id: string) => {
     selectWorker(id);
@@ -1383,7 +1359,7 @@ export function KnowledgeGraph({
           { label: 'Knowledge Vault', color: HUB_COLOR, Icon: CAT.vault.Icon },
           { label: 'Human', color: CAT.person.color, Icon: CAT.person.Icon },
           { label: 'AI agent', color: CAT.employee.color, Icon: CAT.employee.Icon },
-          { label: 'Service', color: CAT.service.color, Icon: CAT.service.Icon },
+          { label: 'Action', color: CAT.action.color, Icon: CAT.action.Icon },
         ] as const
       ).map(({ label, color, Icon }) => (
         <span key={label} className="flex items-center gap-1.5 font-mono text-[9.5px] text-os-muted">
@@ -1443,11 +1419,11 @@ export function KnowledgeGraph({
       setFocusId(n.id);
       clearDetail();
       if (!was) setSelectedHumanId(n.id);
-    } else if (n.kind === 'tool') {
+    } else if (n.kind === 'action' || n.kind === 'action-item') {
       const was = selectedToolId === n.id;
       setFocusId((f) => teamForFocus(n.id) ?? f);
       clearDetail();
-      if (!was) setSelectedToolId(n.id);
+      if (!was) selectAction(n.id);
     } else {
       clearDetail();
       setFocusId((f) => (f === n.id ? null : n.id));
@@ -1466,7 +1442,7 @@ export function KnowledgeGraph({
       runLabel={selectedAgentRun ? agoLabel(selectedAgentRun.finishedAt) : null}
       headName={agentHeadName}
       onClose={() => setSelectedAgentId(null)}
-      onTool={selectToolSlug}
+      onTool={() => {}}
       onAgent={(id) => selectAgent(`emp:${id}`)}
       onTask={undefined}
     />
@@ -1478,10 +1454,10 @@ export function KnowledgeGraph({
       deptName={byId.get(`team:${selectedHuman.departmentId}`)?.label ?? selectedHuman.departmentId}
       color="var(--warn)"
       task={null}
-      tools={toolChips(selectedHumanId)}
+      tools={[]}
       onClose={clearDetail}
       onTask={undefined}
-      onTool={selectToolSlug}
+      onTool={() => {}}
     />
   ) : null;
 
@@ -1711,14 +1687,14 @@ export function KnowledgeGraph({
               );
             })}
 
-            {/* leaf halos — a soft ring pops in above each tool */}
+            {/* leaf halos — a soft ring pops in above each action item */}
             {focusTree.branches
               .filter((b) => b.depth === 4)
               .map((b, i) => {
                 const t = posById.get(b.target);
                 if (!t) return null;
                 return (
-                  <circle key={`leaf-${i}`} cx={t.x} cy={t.y} r={CAT.tool.r + 5} fill="none" stroke="var(--brain-2)" strokeWidth={1} className="kg-leaf" style={{ animationDelay: `${0.3 + i * 0.06}s` }} />
+                  <circle key={`leaf-${i}`} cx={t.x} cy={t.y} r={CAT['action-item'].r + 5} fill="none" stroke="var(--brain-2)" strokeWidth={1} className="kg-leaf" style={{ animationDelay: `${0.3 + i * 0.06}s` }} />
                 );
               })}
           </g>
@@ -1767,7 +1743,7 @@ export function KnowledgeGraph({
           // tier radius + a connection-count bump for workers and tools, so
           // heavily-wired nodes read heavier at a glance
           const degree = (adjacency.get(n.id)?.size ?? 1) - 1;
-          const r = cat.r + (isWorker(n.kind) || n.kind === 'tool' ? Math.min(2.5, degree * 0.3) : 0);
+          const r = cat.r + (isWorker(n.kind) ? Math.min(2.5, degree * 0.3) : 0);
           // hierarchy brightness at rest; dimmed nodes drop to 0.15 on hover,
           // in focus, ONLY the flanking pillar gateways stay visible beside
           // the tree (Abrar: nothing behind the pillar I'm looking at) —
@@ -2151,7 +2127,7 @@ export function KnowledgeGraph({
           deptList={deptList}
           currentTeamId={focusTeamId}
           currentDept={currentDept}
-          toolWiki={toolWiki}
+          toolWiki={null}
           extraDetail={agentCard ?? humanCard ?? memoryCard}
           coreOpen={coreExpanded}
           onCollapseCore={clearAll}
@@ -2160,7 +2136,7 @@ export function KnowledgeGraph({
           directorySlot={directoryPanel}
           directoryCollapsed={directoryCollapsed}
           onNavDept={navDept}
-          onSelectToolSlug={selectToolSlug}
+          onSelectToolSlug={() => {}}
           onBack={clearDetail}
           onClose={() => setFullscreen(false)}
         >
@@ -2264,7 +2240,7 @@ export function KnowledgeGraph({
           {/* inline detail overlay — agent, tool, SOP task, human, memory note,
               or the Clients roster. The trail bar walks you back UP: node →
               pillar (this button) → home (the pillar bar's Back). */}
-          {(agentCard || toolWiki || humanCard || memoryCard) && (
+          {(agentCard || selectedActionNode || humanCard || memoryCard) && (
             <div className="kg-panel absolute right-3 top-[46px] z-10 flex max-h-[calc(100%-58px)] w-[300px] flex-col overflow-hidden rounded-lg-t border border-os-border-strong bg-os-bg/95 backdrop-blur">
               <button
                 onClick={clearDetail}
@@ -2276,8 +2252,16 @@ export function KnowledgeGraph({
                   Back · <span style={{ color: focusedTeam?.color ?? 'var(--text)' }}>{focusedTeam?.label ?? 'graph'}</span>
                 </span>
               </button>
-              {toolWiki ? (
-                <ToolDetailCard wiki={toolWiki} onClose={() => setSelectedToolId(null)} />
+              {selectedActionNode ? (
+                <div className="p-3">
+                  <div className="font-semibold text-sm">{selectedActionNode.label}</div>
+                  {selectedActionNode.actionKind && (
+                    <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-os-dim">
+                      {selectedActionNode.actionKind}
+                    </div>
+                  )}
+                  <button onClick={() => setSelectedToolId(null)} className="mt-2 text-xs text-os-muted hover:text-os-text">Close</button>
+                </div>
               ) : (
                 agentCard ?? humanCard ?? memoryCard
               )}

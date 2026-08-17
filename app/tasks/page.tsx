@@ -1,17 +1,14 @@
-import { getDb } from '@/lib/data';
 import { PageHeader } from '@/components/PageHeader';
-import { TaskBoard } from '@/components/TaskBoard';
 
 export const dynamic = 'force-dynamic';
 
 export default function TasksPage() {
-  const db = getDb();
-  const tasks = db.agentTasks.all();
-  const agentNames = Object.fromEntries(db.agents.all().map((a) => [a.id, a.name]));
   return (
     <div>
-      <PageHeader eyebrow="agent work" title="Tasks" />
-      <TaskBoard initialTasks={tasks} agentNames={agentNames} />
+      <PageHeader eyebrow="scheduled" title="Tasks" />
+      <div className="mt-6 px-5">
+        <p className="text-sm text-os-muted">Loading tasks...</p>
+      </div>
     </div>
   );
 }

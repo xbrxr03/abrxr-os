@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { Agent, AgentRun, Department, Person, SopTask } from '@/lib/schemas';
-import { graphDirectory, toolSlugOf, type KnowledgeGraph as KGData, type DirectoryGroup } from '@/lib/knowledge-graph';
+import { buildDirectoryGroups, type KnowledgeGraph as KGData, type DirectoryGroup } from '@/lib/knowledge-graph';
 import { neuralLayout, NEURAL_H, NEURAL_W, type NeuralStrand } from '@/lib/neural-layout';
 import { NeuralDetail } from '@/components/NeuralDetail';
 import { GraphDirectory } from '@/components/GraphDirectory';
@@ -74,8 +74,8 @@ export function NeuralGraph({
   // its neuron (camera zoom + strand highlight) with no click; click opens its
   // detail. Same node-id mapping the graph view uses (tools go by slug).
   const directory = useMemo(
-    () => graphDirectory(agents, departments, people, tasks, graph),
-    [agents, departments, people, tasks, graph],
+    () => buildDirectoryGroups(agents, people),
+    [agents, people],
   );
   const nodeIdForRow = (_kind: DirectoryGroup['kind'], id: string) => id;
   const hoverFromDirectory = (kind: DirectoryGroup['kind'], id: string | null) =>

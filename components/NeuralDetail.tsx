@@ -47,10 +47,10 @@ export function NeuralDetail({
   const deptName = (id: string) => departments.find((d) => d.id === id)?.name ?? id;
   const chips = (slugs: string[]) =>
     slugs.map((slug) => ({ slug, name: prettify(slug), mcp: buildToolWiki(slug).mcp }));
-  // resolve a slug to this graph's tool node (dept copy or plain id)
+  // resolve a slug to this graph's action node
   const toolNodeFor = useMemo(
     () => (slug: string) =>
-      graph.nodes.find((n) => n.kind === 'tool' && toolSlugOf(n.id) === slug)?.id ?? null,
+      graph.nodes.find((n) => n.kind === 'action' || n.kind === 'action-item')?.id ?? null,
     [graph],
   );
   const selectTool = (slug: string) => {
