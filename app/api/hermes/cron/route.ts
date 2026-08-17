@@ -96,9 +96,12 @@ async function fetchCronSessions(): Promise<SessionSummary[]> {
   const apiKey = resolveCred('HERMES_API_KEY', []);
   if (!apiKey) return [];
 
+  const headers: Record<string, string> = {};
+  headers['Authorization'] = `Bearer ${apiKey}`;
+
   try {
     const res = await fetch(`${GATEWAY_URL}/api/sessions?limit=500`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers,
       signal: AbortSignal.timeout(GATEWAY_TIMEOUT),
     });
     if (!res.ok) return [];
@@ -185,7 +188,7 @@ export async function GET() {
   });
 }
 
-// Cron description helper (duplicated from lib/cron.ts to avoid import issues)
+// Cron description helper
 function describeCron(expr: string): string | null {
   const FIELD_RE = /^(\*|[0-9*/,-]+)$/;
   const fields = expr.trim().split(/\s+/);
