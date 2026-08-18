@@ -395,13 +395,22 @@ export function KnowledgeGraph({
       graph.nodes.filter((n) => n.kind === 'team'),
       (t) => t.id.replace('team:', ''),
     );
+    // Only action nodes (Overview/Skills/Crons/Services) go in the tool row.
+    // Action-items (individual crons, skills, services) expand below their parent action.
     const actionsByPillar = new Map<string, string[]>();
     for (const n of graph.nodes) {
-      if (n.kind !== 'action' && n.kind !== 'action-item') continue;
+      if (n.kind !== 'action') continue;
       const agentId = n.id.split(':')[2];
       const empId = `emp:${agentId}`;
       const team = teamOfWorker.get(empId) ?? null;
       if (team) (actionsByPillar.get(team) ?? actionsByPillar.set(team, []).get(team)!).push(n.id);
+    }
+    // Map each action node to its child items
+    const actionItemsOf = new Map<string, string[]>();
+    for (const n of graph.nodes) {
+      if (n.kind !== 'action-item' || !n.parentAction) continue;
+      const items = actionItemsOf.get(n.parentAction) ?? actionItemsOf.set(n.parentAction, []).get(n.parentAction)!;
+      items.push(n.id);
     }
     const pillars = teams.map((t) => ({
       teamId: t.id,
@@ -1256,6 +1265,30 @@ export function KnowledgeGraph({
     ? graph.nodes.filter((n) => n.parentAction === selectedActionNode.id)
     : [];
 
+  // Compute fan-out positions for action-items below the selected action node.
+  // This creates the "ring-clicking" expansion UX — items spread out from the
+  // action node in an arc below it.
+  const expandedItemPositions = useMemo(() => {
+    if (!selectedActionNode || selectedActionItems.length === 0) return new Map<string, { x: number; y: number }>();
+    const parentPos = focusTree?.positions.get(selectedActionNode.id);
+    if (!parentPos) return new Map<string, { x: number; y: number }>();
+    const px = parentPos.x;
+    const py = parentPos.y;
+    const items = selectedActionItems;
+    const n = items.length;
+    const spread = Math.min(30 * n, 160); // total arc width
+    const dropY = 35; // how far below the action node
+    const map = new Map<string, { x: number; y: number }>();
+    items.forEach((item, i) => {
+      const t = n <= 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 to 1
+      map.set(item.id, {
+        x: px + t * (spread / 2),
+        y: py + dropY,
+      });
+    });
+    return map;
+  }, [selectedActionNode?.id, selectedActionItems.length, focusTree]);
+
   const selectedHuman = selectedHumanId ? personById.get(selectedHumanId) : null;
 
   const deptList = useMemo<DeptLite[]>(
@@ -1724,6 +1757,46 @@ export function KnowledgeGraph({
                   <circle key={`leaf-${i}`} cx={t.x} cy={t.y} r={CAT['action-item'].r + 5} fill="none" stroke="var(--brain-2)" strokeWidth={1} className="kg-leaf" style={{ animationDelay: `${0.3 + i * 0.06}s` }} />
                 );
               })}
+
+            {/* expanded action items — fan out below the selected action node */}
+            {selectedActionNode && expandedItemPositions.size > 0 && (() => {
+              const parentPos = focusTree?.positions.get(selectedActionNode.id);
+              if (!parentPos) return null;
+              return (
+                <g className="kg-fade">
+                  {/* connecting lines from parent to items */}
+                  {selectedActionItems.map((item) => {
+                    const itemPos = expandedItemPositions.get(item.id);
+                    if (!itemPos) return null;
+                    const color = nodeColor(item);
+                    return (
+                      <line
+                        key={`expand-line-${item.id}`}
+                        x1={parentPos.x}
+                        y1={parentPos.y}
+                        x2={itemPos.x}
+                        y2={itemPos.y}
+                        stroke={color}
+                        strokeWidth={1.2}
+                        opacity={0.5}
+                      />
+                  );})}
+                  {/* item dots */}
+                  {selectedActionItems.map((item) => {
+                    const itemPos = expandedItemPositions.get(item.id);
+                    if (!itemPos) return null;
+                    const color = nodeColor(item);
+                    const Icon = actionIcon(item);
+                    return (
+                      <g key={`expand-${item.id}`} transform={`translate(${itemPos.x},${itemPos.y})`} style={{ cursor: 'pointer' }}>
+                        <circle r={CAT['action-item'].r + 2} fill={color} opacity={0.15} />
+                        <circle r={CAT['action-item'].r} fill="var(--os-bg, #0a0a0a)" stroke={color} strokeWidth={1.2} />
+                        <Icon className="h-2.5 w-2.5" style={{ color, transform: 'translate(-5px, -5px)' }} strokeWidth={2} />
+                      </g>
+                  );})}
+                </g>
+              );
+            })()}
           </g>
         )}
 
@@ -2267,7 +2340,7 @@ export function KnowledgeGraph({
           {/* inline detail overlay — agent, tool, SOP task, human, memory note,
               or the Clients roster. The trail bar walks you back UP: node →
               pillar (this button) → home (the pillar bar's Back). */}
-          {(agentCard || selectedActionNode || humanCard || memoryCard) && (
+          {(agentCard || humanCard || memoryCard) && (
             <div className="kg-panel absolute right-3 top-[46px] z-10 flex max-h-[calc(100%-58px)] w-[300px] flex-col overflow-hidden rounded-lg-t border border-os-border-strong bg-os-bg/95 backdrop-blur">
               <button
                 onClick={clearDetail}
@@ -2279,56 +2352,7 @@ export function KnowledgeGraph({
                   Back · <span style={{ color: focusedTeam?.color ?? 'var(--text)' }}>{focusedTeam?.label ?? 'graph'}</span>
                 </span>
               </button>
-              {selectedActionNode ? (
-                <div className="flex flex-col overflow-hidden">
-                  {/* Header: icon + label + count */}
-                  <div className="flex items-center gap-2 border-b border-os-border px-3 py-2.5">
-                    {(() => {
-                      const Icon = actionIcon(selectedActionNode);
-                      const color = nodeColor(selectedActionNode);
-                      return <Icon className="h-4 w-4 shrink-0" style={{ color }} strokeWidth={2} />;
-                    })()}
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-sm">{selectedActionNode.label}</div>
-                      {selectedActionNode.actionKind && (
-                        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-os-dim">
-                          {selectedActionNode.actionKind}
-                        </div>
-                      )}
-                    </div>
-                    {selectedActionItems.length > 0 && (
-                      <span className="shrink-0 rounded-full bg-os-surface2 px-2 py-0.5 font-mono text-[10px] text-os-dim">
-                        {selectedActionItems.length}
-                      </span>
-                    )}
-                  </div>
-                  {/* Dropdown list of items */}
-                  {selectedActionItems.length > 0 ? (
-                    <div className="flex-1 overflow-y-auto">
-                      {selectedActionItems.map((item) => {
-                        const color = nodeColor(item);
-                        const Icon = actionIcon(item);
-                        return (
-                          <button
-                            key={item.id}
-                            className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-os-surface2"
-                            onClick={() => {/* could navigate to item detail */}}
-                          >
-                            <Icon className="h-3 w-3 shrink-0" style={{ color }} strokeWidth={2} />
-                            <span className="flex-1 truncate text-xs">{item.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="px-3 py-4 text-center font-mono text-[10px] text-os-dim">
-                      No items yet
-                    </div>
-                  )}
-                </div>
-              ) : (
-                agentCard ?? humanCard ?? memoryCard
-              )}
+              {agentCard ?? humanCard ?? memoryCard}
             </div>
           )}
         </div>
