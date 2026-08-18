@@ -1252,6 +1252,9 @@ export function KnowledgeGraph({
   })();
   // Action detail for the selected action node
   const selectedActionNode = selectedToolId ? graph.nodes.find((n) => n.id === selectedToolId) : null;
+  const selectedActionItems = selectedActionNode
+    ? graph.nodes.filter((n) => n.parentAction === selectedActionNode.id)
+    : [];
 
   const selectedHuman = selectedHumanId ? personById.get(selectedHumanId) : null;
 
@@ -2277,14 +2280,51 @@ export function KnowledgeGraph({
                 </span>
               </button>
               {selectedActionNode ? (
-                <div className="p-3">
-                  <div className="font-semibold text-sm">{selectedActionNode.label}</div>
-                  {selectedActionNode.actionKind && (
-                    <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-os-dim">
-                      {selectedActionNode.actionKind}
+                <div className="flex flex-col overflow-hidden">
+                  {/* Header: icon + label + count */}
+                  <div className="flex items-center gap-2 border-b border-os-border px-3 py-2.5">
+                    {(() => {
+                      const Icon = actionIcon(selectedActionNode);
+                      const color = nodeColor(selectedActionNode);
+                      return <Icon className="h-4 w-4 shrink-0" style={{ color }} strokeWidth={2} />;
+                    })()}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-sm">{selectedActionNode.label}</div>
+                      {selectedActionNode.actionKind && (
+                        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-os-dim">
+                          {selectedActionNode.actionKind}
+                        </div>
+                      )}
+                    </div>
+                    {selectedActionItems.length > 0 && (
+                      <span className="shrink-0 rounded-full bg-os-surface2 px-2 py-0.5 font-mono text-[10px] text-os-dim">
+                        {selectedActionItems.length}
+                      </span>
+                    )}
+                  </div>
+                  {/* Dropdown list of items */}
+                  {selectedActionItems.length > 0 ? (
+                    <div className="flex-1 overflow-y-auto">
+                      {selectedActionItems.map((item) => {
+                        const color = nodeColor(item);
+                        const Icon = actionIcon(item);
+                        return (
+                          <button
+                            key={item.id}
+                            className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-os-surface2"
+                            onClick={() => {/* could navigate to item detail */}}
+                          >
+                            <Icon className="h-3 w-3 shrink-0" style={{ color }} strokeWidth={2} />
+                            <span className="flex-1 truncate text-xs">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="px-3 py-4 text-center font-mono text-[10px] text-os-dim">
+                      No items yet
                     </div>
                   )}
-                  <button onClick={() => setSelectedToolId(null)} className="mt-2 text-xs text-os-muted hover:text-os-text">Close</button>
                 </div>
               ) : (
                 agentCard ?? humanCard ?? memoryCard
