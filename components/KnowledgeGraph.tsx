@@ -1265,28 +1265,31 @@ export function KnowledgeGraph({
     ? graph.nodes.filter((n) => n.parentAction === selectedActionNode.id)
     : [];
 
-  // Compute fan-out positions for action-items below the selected action node.
-  // This creates the "ring-clicking" expansion UX — items spread out from the
-  // action node in an arc below it.
-  const expandedItemPositions = useMemo(() => {
-    if (!selectedActionNode || selectedActionItems.length === 0) return new Map<string, { x: number; y: number }>();
-    const parentPos = focusTree?.positions.get(selectedActionNode.id);
-    if (!parentPos) return new Map<string, { x: number; y: number }>();
-    const px = parentPos.x;
-    const py = parentPos.y;
-    const items = selectedActionItems;
-    const n = items.length;
-    const spread = Math.min(30 * n, 160); // total arc width
-    const dropY = 35; // how far below the action node
-    const map = new Map<string, { x: number; y: number }>();
-    items.forEach((item, i) => {
-      const t = n <= 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 to 1
-      map.set(item.id, {
-        x: px + t * (spread / 2),
-        y: py + dropY,
-      });
+  // Track the screen position of the selected action node for the dropdown overlay.
+  // We convert SVG coords to container-relative pixel coords using getScreenCTM.
+  const [dropdownPos, setDropdownPos] = useState<{ x: number; y: number } | null>(null);
+  const graphContainerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!selectedActionNode || selectedActionItems.length === 0 || !focusTree) {
+      setDropdownPos(null);
+      return;
+    }
+    const svg = svgRef.current;
+    const container = graphContainerRef.current;
+    if (!svg || !container) return;
+    const pos = focusTree.positions.get(selectedActionNode.id);
+    if (!pos) return;
+    // Use getScreenCTM to convert SVG coords to screen coords,
+    // then subtract the container's position to get container-relative coords.
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const screenX = pos.x * ctm.a + ctm.c + ctm.e;
+    const screenY = pos.y * ctm.b + ctm.d + ctm.f;
+    const containerRect = container.getBoundingClientRect();
+    setDropdownPos({
+      x: screenX - containerRect.left,
+      y: screenY - containerRect.top,
     });
-    return map;
   }, [selectedActionNode?.id, selectedActionItems.length, focusTree]);
 
   const selectedHuman = selectedHumanId ? personById.get(selectedHumanId) : null;
@@ -1758,45 +1761,7 @@ export function KnowledgeGraph({
                 );
               })}
 
-            {/* expanded action items — fan out below the selected action node */}
-            {selectedActionNode && expandedItemPositions.size > 0 && (() => {
-              const parentPos = focusTree?.positions.get(selectedActionNode.id);
-              if (!parentPos) return null;
-              return (
-                <g className="kg-fade">
-                  {/* connecting lines from parent to items */}
-                  {selectedActionItems.map((item) => {
-                    const itemPos = expandedItemPositions.get(item.id);
-                    if (!itemPos) return null;
-                    const color = nodeColor(item);
-                    return (
-                      <line
-                        key={`expand-line-${item.id}`}
-                        x1={parentPos.x}
-                        y1={parentPos.y}
-                        x2={itemPos.x}
-                        y2={itemPos.y}
-                        stroke={color}
-                        strokeWidth={1.2}
-                        opacity={0.5}
-                      />
-                  );})}
-                  {/* item dots */}
-                  {selectedActionItems.map((item) => {
-                    const itemPos = expandedItemPositions.get(item.id);
-                    if (!itemPos) return null;
-                    const color = nodeColor(item);
-                    const Icon = actionIcon(item);
-                    return (
-                      <g key={`expand-${item.id}`} transform={`translate(${itemPos.x},${itemPos.y})`} style={{ cursor: 'pointer' }}>
-                        <circle r={CAT['action-item'].r + 2} fill={color} opacity={0.15} />
-                        <circle r={CAT['action-item'].r} fill="var(--os-bg, #0a0a0a)" stroke={color} strokeWidth={1.2} />
-                        <Icon className="h-2.5 w-2.5" style={{ color, transform: 'translate(-5px, -5px)' }} strokeWidth={2} />
-                      </g>
-                  );})}
-                </g>
-              );
-            })()}
+            {/* expanded action items — rendered as HTML dropdown overlay */}
           </g>
         )}
 
@@ -2138,6 +2103,42 @@ export function KnowledgeGraph({
           );
         })}
       </svg>
+
+      {/* Action item dropdown — HTML overlay positioned at the selected action node */}
+      {selectedActionNode && selectedActionItems.length > 0 && dropdownPos && (
+        <div
+          className="pointer-events-auto absolute z-30 min-w-[160px] max-w-[240px] overflow-hidden rounded-lg-t border border-os-border-strong bg-os-bg/95 backdrop-blur-sm shadow-lg"
+          style={{
+            left: dropdownPos.x,
+            top: dropdownPos.y + 24,
+            transform: 'translateX(-50%)',
+          }}
+        >
+          {/* Header: icon + kind label */}
+          <div className="flex items-center gap-1.5 border-b border-os-border px-2.5 py-1.5" style={{ color: nodeColor(selectedActionNode) }}>
+            {(() => { const Icon = actionIcon(selectedActionNode); return <Icon className="h-3.5 w-3.5" strokeWidth={2} />; })()}
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] font-semibold">{selectedActionNode.actionKind}</span>
+            <span className="ml-auto font-mono text-[9px] text-os-dim">{selectedActionItems.length}</span>
+          </div>
+          {/* Item list */}
+          <div className="max-h-[200px] overflow-y-auto py-0.5">
+            {selectedActionItems.map((item) => {
+              const color = nodeColor(item);
+              const Icon = actionIcon(item);
+              return (
+                <button
+                  key={item.id}
+                  className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-os-surface2"
+                  onClick={() => {/* navigate to item detail */}}
+                >
+                  <Icon className="h-3 w-3 shrink-0" style={{ color }} strokeWidth={2} />
+                  <span className="truncate text-xs text-os-text">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </>
   );
 
@@ -2250,7 +2251,7 @@ export function KnowledgeGraph({
     <>
       {gridStyle}
       <div className="flex flex-col gap-3 lg:flex-row">
-        <div className="relative h-[680px] min-w-0 flex-1 overflow-hidden rounded-lg-t border border-os-border bg-os-surface">
+        <div ref={graphContainerRef} className="relative h-[680px] min-w-0 flex-1 overflow-hidden rounded-lg-t border border-os-border bg-os-surface">
           {graphInner}
 
           {/* fullscreen tab — top right (opens straight into the dept wheel) */}
